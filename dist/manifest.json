@@ -1,0 +1,22 @@
+{
+	"manifest_version": "1.0.0",
+	"name": "Snake X16",
+	"author": "Catmeow72",
+	"app_version": "1.0.0",
+	"start_prg": "SNAKEX16.PRG",
+	"license": "MIT",
+	"resources": [
+		"SNAKEX16.PRG",
+		"FONT.BIN",
+		"ITEMS.BIN",
+		"ITEMS.PAL.BIN",
+		"BORDER.BIN",
+		"BORDER.PAL.BIN",
+		"SNAKE.BIN",
+		"SNAKE.PAL.BIN",
+		"TITLE.BIN",
+		"TITLE.PAL.BIN",
+		"MENU-MUSIC.ZSM",
+		"GAME-MUSIC.ZSM"
+	]
+}
