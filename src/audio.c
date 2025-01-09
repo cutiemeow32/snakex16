@@ -5,12 +5,14 @@
 #include <stdbool.h>
 #include "zsmkit.h"
 #include <cbm.h>
+#include "options.h"
 #include "macptr.h"
 extern void *apple_zsm;
 extern void *poison_zsm;
 extern void *gameover_zsm;
 extern void *menu_move_zsm;
 extern void *menu_select_zsm;
+extern void *fail_move_zsm;
 uint8_t music_id = 0;
 clock_t music_ticks;
 clock_t prev_music_ticks;
@@ -57,7 +59,17 @@ void play_menu_select() {
 	zsm_setmem(menu_select_zsm, 2);
 	zsm_play(2);
 }
+void play_fail_move() {
+	stop_channel(true);
+	zsm_setmem(fail_move_zsm, 2);
+	zsm_play(2);
+}
+void set_volume(uint8_t prior, uint8_t volume) {
+	zsm_setatten(prior, (0xFF-volume)>>2);
+}
 void audio_update(clock_t jiffies) {
+	set_volume(0, music_atten);
+	set_volume(2, sfx_atten);
 	zsm_fill_buffers();
 	prev_music_ticks = music_ticks;
 	prev_music_jiffies = music_jiffies;

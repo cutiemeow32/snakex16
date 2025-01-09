@@ -14,10 +14,13 @@
 #include "audio.h"
 #include "font.h"
 #include "smc.h"
+#include "options.h"
 #include "tiles.h"
+#include "font.h"
 #define SNAKE_BANK 2
 #define BOARD_BANK 1
 #define SOUND_BANK 3
+uint8_t slider_track_id = 0;
 extern void set_vsync_isr();
 extern void clear_vsync_isr();
 extern bool get_vsync_count();
@@ -199,6 +202,25 @@ void set_cell(uint16_t x, uint16_t y, CellType type) {
 	idx = get_board_idx(x, y);
 	BANK_RAM[idx] |= type;
 }
+
+void update_menu_idx(InputAction actions, size_t max, size_t *idx) {
+	if (actions & Up) {
+		if ((*idx) > 0) {
+			(*idx)--;
+			play_menu_move();
+		} else {
+			play_fail_move();
+		}
+	}
+	if (actions & Down) {
+		if ((*idx) < max) {
+			(*idx)++;
+			play_menu_move();
+		} else {
+			play_fail_move();
+		}
+	}
+}
 void init_layer0() {
 	size_t i;
 	VERA.layer0.config = 0b01010010;
@@ -219,6 +241,7 @@ void init_layer0() {
 		VERA.data0 = 0;
 		VERA.data0 = 0x10;
 	}
+	update_snake_color();
 }
 void draw_cell(uint16_t x, uint16_t y, uint8_t idx, uint8_t palid, bool hflip, bool vflip) {
 	if (x > 64 || y > 64) {
@@ -582,6 +605,7 @@ void draw_menu_title(const char *text, size_t len) {
 	size_t string_start;
 	size_t string_end;
 	size_t i;
+	slider_track_id = 0;
 	string_len = strlen(text);
 	if (len < string_len + 2) {
 		len = string_len + 2;
@@ -640,6 +664,7 @@ int16_t l0_tgt_brightness = 255;
 int16_t l1_brightness = 255;
 int16_t l1_tgt_brightness = 255;
 void update_time() {
+	size_t i;
 	prevtime = curtime;
 	curtime += get_vsync_count();
 	jiffies = curtime - prevtime;
@@ -669,6 +694,7 @@ void move_title() {
 	update_title(title_clock, title_x);
 }
 void enter_menu() {
+	clear_slider_tracks();
 	play_menu_music();
 	l0_tgt_brightness = 255;
 	l1_tgt_brightness = 255;
@@ -683,6 +709,7 @@ void enter_menu() {
 	l1_tgt_brightness = 0;
 }
 void exit_menu() {
+	clear_slider_tracks();
 	vera_layer_enable(0b11);
 }
 void credits() {
@@ -700,6 +727,9 @@ void credits() {
 		draw_menu_separator();
 		draw_menu_item("Quit", true);
 		end_menu();
+		if (actions & (Down|Up)) {
+			play_fail_move();
+		}
 		if (actions & (Start|A)) {
 			init_time(); // For some reason the menu select bugs out if I don't do this.
 			play_menu_select();
@@ -707,6 +737,243 @@ void credits() {
 		}
 		update_time();
 	}
+	exit_menu();
+}
+void slider(const char *text, uint8_t value, bool selected) {
+	
+	size_t string_len = strlen(text);
+	size_t diff = (menu_width - string_len) - 3;
+	size_t slider_len = diff;
+	size_t i = 0;
+	size_t menu_x = 20-(menu_width>>1);
+	uint16_t min_pos_x = menu_x + 2 + string_len;
+	uint16_t max_pos_x = min_pos_x + slider_len;
+	uint32_t tmp1 = 0, tmp2 = 0;
+	uint16_t pos = 0;
+	gotoxy(menu_x, ++menu_y);
+	textcolor(6);
+	bgcolor(0);
+	draw_raw_char(ML_BORDER, 6, 0);
+	textcolor(1);
+	bgcolor(6);
+	revers(selected);
+	printf("%s", text);
+	cputc(' ');
+	revers(false);
+	textcolor(6);
+	bgcolor(0);
+	draw_raw_char(SLIDER_L, 0, 6);
+	for (i = 0; i < diff - 2; i++) {
+		draw_raw_char(SLIDER_M, 0, 6);
+	}
+	draw_raw_char(SLIDER_R, 0, 6);
+	draw_raw_char(MR_BORDER, 6, 0);
+	min_pos_x <<= 3;
+	max_pos_x <<= 3;
+	max_pos_x -= 5;
+	tmp1 = min_pos_x;
+	tmp1 *= (255 - value);
+	tmp2 = max_pos_x;
+	tmp2 *= value;
+	tmp1 >>= 8;
+	tmp2 >>= 8;
+	pos = tmp1 + tmp2;
+	slider_track(slider_track_id++, pos, (menu_y << 3) - 1);
+}
+void fakesnake(uint16_t x, uint16_t y) {
+	static uint8_t frame = 0;
+	size_t i = 0;
+	SnakeData *old_snake_head = snake_head;
+	SnakeData *old_snake_tail = snake_tail;
+	size_t old_snake_len = snake_length;
+	static SnakeData fake_snake[8];
+	snake_head = fake_snake;
+	snake_tail = fake_snake + 8;
+	snake_length = 8;
+
+	frame -= ticks;
+	frame %= 8;
+	for (i = 0; i < 8; i++) {
+		fake_snake[i].i = i;
+		switch ((frame + i) % 8) {
+			case 0:
+			case 6:
+			case 7:
+				fake_snake[i].x = 0;
+				break;
+			case 1:
+			case 5:
+				fake_snake[i].x = 1;
+				break;
+			case 2:
+			case 3:
+			case 4:
+				fake_snake[i].x = 2;
+				break;
+		}
+		switch ((frame + i) % 8) {
+			case 0:
+			case 1:
+			case 2:
+				fake_snake[i].y = 0;
+				break;
+			case 3:
+			case 7:
+				fake_snake[i].y = 1;
+				break;
+			case 4:
+			case 5:
+			case 6:
+				fake_snake[i].y = 2;
+				break;
+		}
+		fake_snake[i].x += x;
+		fake_snake[i].y += y;
+	}
+	draw_snake();
+	snake_head = old_snake_head;
+	snake_tail = old_snake_tail;
+	snake_length = old_snake_len;
+}
+void volume_options() {
+
+	InputAction actions = 0;
+	size_t menuidx = 0;
+	char buf[36];
+	size_t x, y;
+	uint8_t *val;
+	enter_menu();
+	target_title_x = title_x_in_menu;
+	clear_slider_tracks();
+	while (1) {
+		move_title();
+		update_inputs();
+		actions = inputs_just_pressed();
+		draw_menu_title("Volume Mixer", 35);
+		slider("Music", music_atten, menuidx == 0);
+		slider("SFX", sfx_atten, menuidx == 1);
+		draw_menu_item("Back", menuidx == 2);
+		end_menu();
+		val = NULL;
+		switch (menuidx) {
+			case 0: val = &music_atten; break;
+			case 1: val = &sfx_atten; break;
+		}
+		if (actions & Left) {
+			if (val != NULL) {
+				if ((*val) > 0xF0) {
+					(*val) = 0xF0;
+					play_menu_move();
+				} else if ((*val) >= 0x10) {
+					(*val) -= 0x10;
+					play_menu_move();
+				} else if ((*val) != 0x00) {
+					(*val) = 0x00;
+					play_menu_move();
+				} else {
+					play_fail_move();
+				}
+			}
+		}
+		if (actions & Right) {
+			if (val != NULL) {
+				if ((*val) < 0x10) {
+					(*val) = 0x10;
+					play_menu_move();
+				} else if ((*val) < 0xF0) {
+					(*val) += 0x10;
+					play_menu_move();
+				} else if ((*val) != 0xFF) {
+					(*val) = 0xFF;
+					play_menu_move();
+				} else {
+					play_fail_move();
+				}
+			}
+		}
+		update_menu_idx(actions, 2, &menuidx);
+		if (actions & A) {
+			if (menuidx == 2) {
+				play_menu_select();
+				break;
+			} else {
+				play_fail_move();
+			}
+		}
+		update_time();
+	}
+	exit_menu();
+}
+void options() {
+	InputAction actions = 0;
+	size_t menuidx = 0;
+	char buf[29];
+	size_t x, y;
+	uint8_t *val;
+	enter_menu();
+	target_title_x = title_x_in_menu;
+	for (x = BORDER_X1; x <= BORDER_X2; x++)
+	for (y = BORDER_Y1; y <= BORDER_Y2; y++) {
+		draw_cell(x, y, 0, 0, false, false);
+	}
+	while (1) {
+		move_title();
+		update_inputs();
+		actions = inputs_just_pressed();
+		draw_menu_title("Options", 28);
+		draw_menu_item("Snake color:", false);
+		slider("R", (snake_color->r << 4) | snake_color->r, menuidx == 0);
+		slider("G", (snake_color->g << 4) | snake_color->g, menuidx == 1);
+		slider("B", (snake_color->b << 4) | snake_color->b, menuidx == 2);
+		draw_menu_item("Volume Mixer", menuidx == 3);
+		draw_menu_item("Back", menuidx == 4);
+		end_menu();
+		l0_tgt_brightness = menuidx < 3 ? 0 : 255;
+		update_snake_color();
+		fakesnake(19, menu_y+4);
+		val = NULL;
+		switch (menuidx) {
+			case 0: val = &snake_color->r; break;
+			case 1: val = &snake_color->g; break;
+			case 2: val = &snake_color->b; break;
+		}
+		if (actions & Left) {
+			if (val != NULL) {
+				if ((*val) > 0) {
+					(*val)--;
+					play_menu_move();
+				} else {
+					play_fail_move();
+				}
+			}
+		}
+		if (actions & Right) {
+			if (val != NULL) {
+				if ((*val) < 0xF) {
+					(*val)++;
+					play_menu_move();
+				} else {
+					play_fail_move();
+				}
+			}
+		}
+		update_menu_idx(actions, 4, &menuidx);
+		if (actions & A) {
+			if (menuidx == 3) {
+				l0_tgt_brightness = 255;
+				play_menu_select();
+				volume_options();
+				enter_menu();
+			} else if (menuidx == 4) {
+				play_menu_select();
+				break;
+			} else {
+				play_fail_move();
+			}
+		}
+		update_time();
+	}
+	save_config();
 	exit_menu();
 }
 void main_menu() {
@@ -735,21 +1002,11 @@ void main_menu() {
 		actions = inputs_just_pressed();
 		draw_menu_title("Main Menu", 12);
 		draw_menu_item("Start", menuidx == 0);
-		draw_menu_item("Credits", menuidx == 1);
-		draw_menu_item("Quit", menuidx == 2);
+		draw_menu_item("Options", menuidx == 1);
+		draw_menu_item("Credits", menuidx == 2);
+		draw_menu_item("Quit", menuidx == 3);
 		end_menu();
-		if (actions & Up) {
-			if (menuidx > 0) {
-				menuidx--;
-				play_menu_move();
-			}
-		}
-		if (actions & Down) {
-			if (menuidx < 2) {
-				menuidx++;
-				play_menu_move();
-			}
-		}
+		update_menu_idx(actions, 3, &menuidx);
 		if (actions & Start) {
 			init_time(); // For some reason the menu select bugs out if I don't do this.
 			play_menu_select();
@@ -773,6 +1030,8 @@ void main_menu() {
 				reset();
 				restarted = true;
 			} else if (menuidx == 1) {
+				options();
+			} else if (menuidx == 2) {
 				credits();
 			} else {
 				done = true;
@@ -798,18 +1057,8 @@ void pausemenu() {
 		draw_menu_item("Retry!", menuidx == 1);
 		draw_menu_item("Quit", menuidx == 2);
 		end_menu();
-		if (actions & Up) {
-			if (menuidx > 0) {
-				menuidx--;
-				play_menu_move();
-			}
-		}
-		if (actions & Down) {
-			if (menuidx < 2) {
-				menuidx++;
-				play_menu_move();
-			}
-		}
+
+		update_menu_idx(actions, 2, &menuidx);
 		if (actions & Start) {
 			init_time(); // For some reason the menu select bugs out if I don't do this.
 			play_menu_select();
@@ -856,18 +1105,7 @@ void gameover() {
 		draw_menu_item("Retry!", menuidx == 0);
 		draw_menu_item("Quit", menuidx == 1);
 		end_menu();
-		if (actions & Up) {
-			if (menuidx > 0) {
-				menuidx--;
-				play_menu_move();
-			}
-		}
-		if (actions & Down) {
-			if (menuidx < 1) {
-				menuidx++;
-				play_menu_move();
-			}
-		}
+		update_menu_idx(actions, 1, &menuidx);
 		if (actions & Start) {
 			init_time(); // For some reason the menu select bugs out if I don't do this.
 			play_menu_select();
@@ -1019,6 +1257,8 @@ int main(int argc, char **argv) {
 	upload_font();
 	vera_layer_enable(0b11);
 	init_time();
+	init_config();
+	load_config();
 	done = false;
 	restarted = false;
 	while (1) {
@@ -1045,6 +1285,7 @@ int main(int argc, char **argv) {
 	cbm_k_chrout((high_score >> 24) & 0xFF);
 	cbm_k_clrch();
 	cbm_close(2);
+	save_config();
 	reboot();
 	return 0;
 }

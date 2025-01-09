@@ -3,7 +3,10 @@
 .export _gameover_zsm
 .export _menu_move_zsm
 .export _menu_select_zsm
+.export _fail_move_zsm
 .segment "DATA"
+fail_move_zsm:
+	.incbin "fail_move.zsm"
 apple_zsm:
 	.incbin "apple.zsm"
 poison_zsm:
@@ -24,3 +27,5 @@ _menu_move_zsm:
 	.word menu_move_zsm
 _menu_select_zsm:
 	.word menu_select_zsm
+_fail_move_zsm:
+	.word fail_move_zsm

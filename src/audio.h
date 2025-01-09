@@ -11,6 +11,7 @@ typedef enum {
 void play_eat_apple();
 void play_drink_poison();
 void play_game_over();
+void play_fail_move();
 void audio_update(clock_t jiffies);
 void audio_init();
 void stop_sfx();

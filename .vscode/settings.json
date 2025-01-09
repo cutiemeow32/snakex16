@@ -11,7 +11,8 @@
 		"cbm.h": "c",
 		"vera.h": "c",
 		"time.h": "c",
-		"stddef.h": "c"
+		"stddef.h": "c",
+		"tiles.h": "c"
 	},
     "C_Cpp.default.compilerPath": "",
 	"C_Cpp.intelliSenseEngine": "default"

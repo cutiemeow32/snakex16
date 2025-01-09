@@ -18,6 +18,13 @@ void upload_font() {
 	}
 	cbm_k_clrch();
 	cbm_close(2);
+	cbm_open(2, 8, 2, "slider.bin");
+	cbm_k_chkin(2);
+	while ((read = cx16_k_macptr(0, false, &VERA.data0)) != 0) {
+		filesize += read;
+	}
+	cbm_k_clrch();
+	cbm_close(2);
 }
 void draw_raw_char(char chr, uint8_t fg, uint8_t bg) {
 	uint8_t w, h, x, y;
