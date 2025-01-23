@@ -1,4 +1,5 @@
-.export _update_inputs, _inputs_pressed, _inputs_just_pressed, _inputs_just_released
+.export _update_inputs, _inputs_pressed, _inputs_just_pressed, _inputs_just_released, _inputs_kbd_pressed, _kbd_actions, _timers
+.import _jiffies, _update_kbd_actions
 .segment "CODE"
 get_inputs:
 	stz _inputs
@@ -47,6 +48,7 @@ _update_inputs:
 	update_cur_actions 2
 	update_cur_actions 3
 	update_cur_actions 4
+	jsr _update_kbd_actions
 	rts
 _inputs_pressed:
 	lda _cur_actions
@@ -78,10 +80,21 @@ _inputs_just_released:
 	lda _prev_actions
 	and _inputs
 	rts
+_inputs_kbd_pressed:
+	lda _kbd_actions
+	ldx _kbd_actions+1
+	rts
+.segment "DATA"
+bitmask:
+	.byte $01, $02, $04, $08, $10, $20, $40, $80
 .segment "BSS"
 _cur_actions:
 	.res 2
 _prev_actions:
 	.res 2
+_kbd_actions:
+	.res 2
 _inputs:
 	.res 2
+_timers:
+	.res 16

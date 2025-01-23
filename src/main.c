@@ -21,6 +21,8 @@
 #define BOARD_BANK 1
 #define SOUND_BANK 3
 uint8_t slider_track_id = 0;
+uint8_t slider_nub_pal[32];
+uint8_t slider_nub_len;
 extern void set_vsync_isr();
 extern void clear_vsync_isr();
 extern bool get_vsync_count();
@@ -100,6 +102,7 @@ void animate_l0_palette(uint8_t brightness) {
 }
 void animate_l1_palette(uint8_t brightness) {
 	bulk_brighten_palette(brightness, 1, 0x0F, l1_palette);
+	bulk_brighten_palette(brightness, 0x90, slider_nub_len, slider_nub_pal);
 }
 void save_l1_palette() {
 	size_t i = 0;
@@ -223,6 +226,7 @@ void update_menu_idx(InputAction actions, size_t max, size_t *idx) {
 }
 void init_layer0() {
 	size_t i;
+	size_t bytes_read = 0;
 	VERA.layer0.config = 0b01010010;
 	VERA.layer0.mapbase = 0;
 	VERA.layer0.tilebase = 0b10000;
@@ -234,6 +238,17 @@ void init_layer0() {
 	upload_tiles(&item_tiles, "items");
 	upload_tiles(&border_tiles, "border");
 	upload_vera_blob(1, 0xFB00, "title.pal.bin");
+	cbm_open(2, 8, 2, "slidernub.pal.bin");
+	cbm_k_chkin(2);
+	i = 0;
+	do {
+		bytes_read = cx16_k_macptr(32 - i, true, (slider_nub_pal + i));
+		i += bytes_read;
+	} while (i < 32 && bytes_read != 0);
+	cbm_k_clrch();
+	cbm_close(2);
+	slider_nub_len = i >> 1;
+	i = 0;
 	VERA.control &= ~1;
 	VERA.address = 0;
 	VERA.address_hi = 0x10;
@@ -386,6 +401,16 @@ bool apple_should_exist() {
 	size_t playfield_area = playfield_len_x * playfield_len_y;
 	return snake_length < playfield_area - 8;
 }
+void draw_apple() {
+	if (apple_visible()) {
+		draw_cell(apple_x, apple_y, cell_type_to_id(CellApple), item_tiles->pal_offset, false, false);
+	}
+}
+void draw_poison() {
+	if (poison_visible()) {
+		draw_cell(poison_x, poison_y, cell_type_to_id(CellPoison), item_tiles->pal_offset, false, false);
+	}
+}
 void make_poison();
 void make_apple() {
 	size_t playfield_len_x = PLAYFIELD_END_X - PLAYFIELD_START_X;
@@ -518,6 +543,17 @@ void draw_game_text() {
 	if (composite) gotox(3);
 	printf("%10lu\n", high_score);
 }
+void redraw_game() {
+	uint16_t x, y;
+	for (x = PLAYFIELD_START_X; x < PLAYFIELD_END_X; x++)
+	for (y = PLAYFIELD_START_Y; y < PLAYFIELD_END_Y; y++) {
+		draw_cell(x, y, 0, 0, false, false);
+	}
+	draw_border();
+	draw_apple();
+	draw_poison();
+	draw_snake();
+}
 void reset() {
 	uint16_t x, y;
 	init_layer0();
@@ -541,9 +577,8 @@ void reset() {
 	increase_length(x, y--);
 	increase_length(x, y--);
 	score = 0;
-	draw_border();
 	make_apple();
-	draw_snake();
+	redraw_game();
 }
 void set_palette_entry(uint8_t idx, uint8_t r, uint8_t g, uint8_t b) {
 	uint8_t bg;
@@ -565,13 +600,14 @@ void draw_menu_item(const char *text, bool selected) {
 	size_t string_start = diff>>1;
 	size_t string_end = (diff>>1)+(diff&1);
 	size_t i = 0;
-	gotoxy(20-(menu_width>>1), ++menu_y);
+	uint16_t x = 20 - (menu_width >> 1);
+	gotoxy(x, ++menu_y);
+	if (selected) set_focus((x + string_start) << 3, menu_y << 3);
 	textcolor(6);
 	bgcolor(0);
 	draw_raw_char(ML_BORDER, 6, 0);
 	textcolor(1);
 	bgcolor(6);
-	revers(selected);
 	for (; i < string_start; i++) {
 		cputc(' ');
 	}
@@ -579,13 +615,12 @@ void draw_menu_item(const char *text, bool selected) {
 	for (i = 0; i < string_end; i++) {
 		cputc(' ');
 	}
-	revers(false);
 	textcolor(6);
 	bgcolor(0);
 	draw_raw_char(MR_BORDER, 6, 0);
 }
 void draw_menu_separator() {
-	size_t i, len;
+	size_t i;
 	gotoxy(20-(menu_width>>1), ++menu_y);
 	textcolor(6);
 	bgcolor(0);
@@ -652,7 +687,7 @@ void end_menu() {
 	draw_raw_char(BR_BORDER, 6, 0);
 }
 static uint8_t title_clock = 0;
-static clock_t curtime = 0, prevtime = 0, ticks = 0, jiffies = 0;
+clock_t curtime = 0, prevtime = 0, ticks = 0, jiffies = 0;
 void init_time() {
 	prevtime = clock();
 	curtime = clock();
@@ -664,7 +699,6 @@ int16_t l0_tgt_brightness = 255;
 int16_t l1_brightness = 255;
 int16_t l1_tgt_brightness = 255;
 void update_time() {
-	size_t i;
 	prevtime = curtime;
 	curtime += get_vsync_count();
 	jiffies = curtime - prevtime;
@@ -694,7 +728,6 @@ void move_title() {
 	update_title(title_clock, title_x);
 }
 void enter_menu() {
-	clear_slider_tracks();
 	play_menu_music();
 	l0_tgt_brightness = 255;
 	l1_tgt_brightness = 255;
@@ -706,10 +739,11 @@ void enter_menu() {
 	bgcolor(0);
 	textcolor(0);
 	clrscr();
+	clear_slider_tracks();
+	clear_focus();
 	l1_tgt_brightness = 0;
 }
 void exit_menu() {
-	clear_slider_tracks();
 	vera_layer_enable(0b11);
 }
 void credits() {
@@ -720,7 +754,7 @@ void credits() {
 	while (1) {
 		move_title();
 		update_inputs();
-		actions = inputs_just_pressed();
+		actions = inputs_kbd_pressed();
 		draw_menu_title("Credits", 20);
 		draw_menu_item("Game by Catmeow72", false);
 		draw_menu_item("Music by Crisps", false);
@@ -739,7 +773,7 @@ void credits() {
 	}
 	exit_menu();
 }
-void slider(const char *text, uint8_t value, bool selected) {
+void slider(const char *text, uint8_t value, bool selected, const char *post_fmt) {
 	
 	size_t string_len = strlen(text);
 	size_t diff = (menu_width - string_len) - 3;
@@ -747,26 +781,28 @@ void slider(const char *text, uint8_t value, bool selected) {
 	size_t i = 0;
 	size_t menu_x = 20-(menu_width>>1);
 	uint16_t min_pos_x = menu_x + 2 + string_len;
-	uint16_t max_pos_x = min_pos_x + slider_len;
+	uint16_t max_pos_x = 0;
 	uint32_t tmp1 = 0, tmp2 = 0;
 	uint16_t pos = 0;
+	size_t post_strlen = 0;
+	post_strlen = snprintf(NULL, 0, post_fmt, value);
+	slider_len -= post_strlen;
+	max_pos_x = min_pos_x + slider_len;
 	gotoxy(menu_x, ++menu_y);
+	if (selected) set_focus(menu_x << 3, menu_y << 3);
 	textcolor(6);
 	bgcolor(0);
 	draw_raw_char(ML_BORDER, 6, 0);
 	textcolor(1);
 	bgcolor(6);
-	revers(selected);
 	printf("%s", text);
 	cputc(' ');
-	revers(false);
-	textcolor(6);
-	bgcolor(0);
 	draw_raw_char(SLIDER_L, 0, 6);
-	for (i = 0; i < diff - 2; i++) {
+	for (i = 0; i < slider_len - 2; i++) {
 		draw_raw_char(SLIDER_M, 0, 6);
 	}
 	draw_raw_char(SLIDER_R, 0, 6);
+	printf(post_fmt, value);
 	draw_raw_char(MR_BORDER, 6, 0);
 	min_pos_x <<= 3;
 	max_pos_x <<= 3;
@@ -839,8 +875,6 @@ void volume_options() {
 
 	InputAction actions = 0;
 	size_t menuidx = 0;
-	char buf[36];
-	size_t x, y;
 	uint8_t *val;
 	enter_menu();
 	target_title_x = title_x_in_menu;
@@ -848,10 +882,10 @@ void volume_options() {
 	while (1) {
 		move_title();
 		update_inputs();
-		actions = inputs_just_pressed();
+		actions = inputs_kbd_pressed();
 		draw_menu_title("Volume Mixer", 35);
-		slider("Music", music_atten, menuidx == 0);
-		slider("SFX", sfx_atten, menuidx == 1);
+		slider("Music", music_atten, menuidx == 0, "$%02x/$ff");
+		slider("SFX", sfx_atten, menuidx == 1, "$%02x/$ff");
 		draw_menu_item("Back", menuidx == 2);
 		end_menu();
 		val = NULL;
@@ -907,7 +941,6 @@ void volume_options() {
 void options() {
 	InputAction actions = 0;
 	size_t menuidx = 0;
-	char buf[29];
 	size_t x, y;
 	uint8_t *val;
 	enter_menu();
@@ -919,12 +952,12 @@ void options() {
 	while (1) {
 		move_title();
 		update_inputs();
-		actions = inputs_just_pressed();
+		actions = inputs_kbd_pressed();
 		draw_menu_title("Options", 28);
 		draw_menu_item("Snake color:", false);
-		slider("R", (snake_color->r << 4) | snake_color->r, menuidx == 0);
-		slider("G", (snake_color->g << 4) | snake_color->g, menuidx == 1);
-		slider("B", (snake_color->b << 4) | snake_color->b, menuidx == 2);
+		slider("R", (snake_color->r << 4) | snake_color->r, menuidx == 0, "$%02x");
+		slider("G", (snake_color->g << 4) | snake_color->g, menuidx == 1, "$%02x");
+		slider("B", (snake_color->b << 4) | snake_color->b, menuidx == 2, "$%02x");
 		draw_menu_item("Volume Mixer", menuidx == 3);
 		draw_menu_item("Back", menuidx == 4);
 		end_menu();
@@ -999,7 +1032,7 @@ void main_menu() {
 	while (1) {
 		move_title();
 		update_inputs();
-		actions = inputs_just_pressed();
+		actions = inputs_kbd_pressed();
 		draw_menu_title("Main Menu", 12);
 		draw_menu_item("Start", menuidx == 0);
 		draw_menu_item("Options", menuidx == 1);
@@ -1051,14 +1084,15 @@ void pausemenu() {
 	while (1) {
 		move_title();
 		update_inputs();
-		actions = inputs_just_pressed();
+		actions = inputs_kbd_pressed();
 		draw_menu_title("Paused", 10);
 		draw_menu_item("Continue", menuidx == 0);
-		draw_menu_item("Retry!", menuidx == 1);
-		draw_menu_item("Quit", menuidx == 2);
+		draw_menu_item("Options", menuidx == 1);
+		draw_menu_item("Retry!", menuidx == 2);
+		draw_menu_item("Quit", menuidx == 3);
 		end_menu();
 
-		update_menu_idx(actions, 2, &menuidx);
+		update_menu_idx(actions, 3, &menuidx);
 		if (actions & Start) {
 			init_time(); // For some reason the menu select bugs out if I don't do this.
 			play_menu_select();
@@ -1077,14 +1111,20 @@ void pausemenu() {
 			init_time(); // For some reason the menu select bugs out if I don't do this.
 			play_menu_select();
 			if (menuidx == 0) {
-				// Continue - The break after will do the job.
+				break;
 			} else if (menuidx == 1) {
+				options();
+				enter_menu();
+				update_snake_color();
+			} else if (menuidx == 2) {
 				reset();
 				restarted = true;
+				break;
 			} else {
 				done = true;
+				break;
 			}
-			break;
+			// Can't do break here because the options menu should not exit this menu.
 		}
 		update_time();
 	}
@@ -1099,7 +1139,7 @@ void gameover() {
 	while (1) {
 		move_title();
 		update_inputs();
-		actions = inputs_just_pressed();
+		actions = inputs_kbd_pressed();
 		gotoxy(0, 1);
 		draw_menu_title("You lose", 10);
 		draw_menu_item("Retry!", menuidx == 0);
@@ -1154,6 +1194,9 @@ void enter_game() {
 	textcolor(0);
 	clrscr();
 	draw_game_text();
+	redraw_game();
+	clear_slider_tracks();
+	clear_focus();
 	l1_tgt_brightness = 0;
 	l0_tgt_brightness = 0;
 	while (l0_brightness != l0_tgt_brightness || l1_brightness != l1_tgt_brightness) {
@@ -1257,6 +1300,7 @@ int main(int argc, char **argv) {
 	upload_font();
 	vera_layer_enable(0b11);
 	init_time();
+	setup_focus();
 	init_config();
 	load_config();
 	done = false;

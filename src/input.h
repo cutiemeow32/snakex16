@@ -17,5 +17,6 @@ typedef enum InputAction {
 extern InputAction inputs_pressed();
 extern InputAction inputs_just_pressed();
 extern InputAction inputs_just_released();
+extern InputAction inputs_kbd_pressed();
 extern void update_inputs();
 #endif
