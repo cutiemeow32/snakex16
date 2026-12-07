@@ -756,8 +756,8 @@ void credits() {
 		move_title();
 		update_inputs();
 		actions = inputs_kbd_pressed();
-		draw_menu_title("Credits", 20);
-		draw_menu_item("Game by Catmeow72", false);
+		draw_menu_title("Credits", 22);
+		draw_menu_item("Game by Cutiemeow32", false);
 		draw_menu_item("Music by Crisps", false);
 		draw_menu_separator();
 		draw_menu_item("Quit", true);
