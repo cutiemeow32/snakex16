@@ -6,12 +6,21 @@
 #include <stdbool.h>
 #include "macptr.h"
 #include "tiles.h"
-#define CONFIG_VERSION 0
+#include "lang.h"
+#define CONFIG_VERSION 1
 MenuColors *menu_colors;
 PaletteEntry *snake_color;
 uint8_t music_atten;
 uint8_t sfx_atten;
-void init_snake_color() {
+#ifdef BRITISH
+#define BRITISH_DEFAULT true
+#else
+#define BRITISH_DEFAULT false
+#endif
+bool british = BRITISH_DEFAULT;
+
+void init_snake_color()
+{
 	snake_color = (PaletteEntry*)malloc(sizeof(PaletteEntry));
 	snake_color->r = 0x04;
 	snake_color->g = 0x0F;
@@ -19,8 +28,8 @@ void init_snake_color() {
 }
 void init_config() {
 	init_snake_color();
-	music_atten = 0xF0;
-	sfx_atten = 0xF0;
+	music_atten = sfx_atten = 0xFF;
+	british = BRITISH_DEFAULT;
 }
 #define CONFIG_MAGIC "SNAKE"
 void load_config() {
@@ -39,8 +48,14 @@ void load_config() {
 	snake_color->r = cbm_k_chrin();
 	snake_color->g = cbm_k_chrin();
 	snake_color->b = cbm_k_chrin();
+	if (version > 0) {
+		british = cbm_k_chrin();
+	} else {
+		british = BRITISH_DEFAULT;
+	}
 	cbm_k_clrch();
 	cbm_close(2);
+	loadlang(british);
 }
 void save_config() {
 	const char *hdr = CONFIG_MAGIC;
@@ -55,6 +70,7 @@ void save_config() {
 	cbm_k_chrout(snake_color->r);
 	cbm_k_chrout(snake_color->g);
 	cbm_k_chrout(snake_color->b);
+	cbm_k_chrout(british ? 1 : 0);
 	cbm_k_clrch();
 	cbm_close(2);
 }

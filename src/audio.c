@@ -83,10 +83,7 @@ bool sfx_playing() {
 }
 void play_music_id(uint8_t id) {
 	if (music_id != id) {
-		music_ticks = 0;
-		prev_music_ticks = 0;
-		music_jiffies = 0;
-		prev_music_jiffies = 0;
+		music_ticks = prev_music_ticks = music_jiffies = prev_music_jiffies = 0;
 		stop_music();
 		switch (id) {
 			case 1:

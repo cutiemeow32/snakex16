@@ -15,8 +15,10 @@
 #include "font.h"
 #include "smc.h"
 #include "options.h"
+#include "lang.h"
 #include "tiles.h"
 #include "font.h"
+#include <version.h>
 #define SNAKE_BANK 2
 #define BOARD_BANK 1
 #define SOUND_BANK 3
@@ -131,8 +133,7 @@ bool snake_size_increasing = false;
 SnakeData *next_snake_data(SnakeData *input) {
 	size_t i;
 	RAM_BANK = SNAKE_BANK;
-	i = input->i;
-	i++;
+	i = input->i + 1;
 	if (i >= snake_length) {
 		return NULL;
 	} else {
@@ -248,7 +249,6 @@ void init_layer0() {
 	cbm_k_clrch();
 	cbm_close(2);
 	slider_nub_len = i >> 1;
-	i = 0;
 	VERA.control &= ~1;
 	VERA.address = 0;
 	VERA.address_hi = 0x10;
@@ -423,8 +423,7 @@ void make_apple() {
 	if (apple_should_exist()) {
 		generate_random_cell(CellApple, &apple_x, &apple_y);
 	} else {
-		apple_x = -1;
-		apple_y = -1;
+		apple_x = apple_y = -1;
 	}
 	if (poison_visible() != poison_should_exist()) {
 		make_poison();
@@ -441,8 +440,7 @@ void make_poison() {
 	if (snake_length > 16) {
 		generate_random_cell(CellPoison, &poison_x, &poison_y);
 	} else {
-		poison_x = -1;
-		poison_y = -1;
+		poison_x = poison_y = -1;
 	}
 	if (apple_visible() != apple_should_exist()) {
 		make_apple();
@@ -452,9 +450,7 @@ void decrease_length() {
 	SnakeData *old_data;
 	RAM_BANK = SNAKE_BANK;
 	old_data = &snake_head[--snake_length];
-	old_data->x = 0xFFFF;
-	old_data->y = 0xFFFF;
-	old_data->i = 0xFFFF;
+	old_data->x = old_data->y = old_data->i = 0xFFFF;
 	snake_tail = &snake_head[snake_length - 1];
 }
 void increase_length(uint16_t x, uint16_t y) {
@@ -463,8 +459,7 @@ void increase_length(uint16_t x, uint16_t y) {
 	new_data = &snake_head[snake_length];
 	new_data->x = x;
 	new_data->y = y;
-	new_data->i = snake_length;
-	snake_length++;
+	new_data->i = snake_length++;
 	snake_tail = new_data;
 }
 bool move_snake(Direction dir) {
@@ -523,9 +518,7 @@ void free_snake_idx(size_t i) {
 	SnakeData *old_data;
 	RAM_BANK = SNAKE_BANK;
 	old_data = &snake_head[i];
-	old_data->x = 0xFFFF;
-	old_data->y = 0xFFFF;
-	old_data->i = 0xFFFF;
+	old_data->x = old_data->y = old_data->i = 0xFFFF;
 }
 void set_bank(uint8_t bank, uint8_t data) {
 	RAM_BANK = bank;
@@ -557,13 +550,9 @@ void redraw_game() {
 void reset() {
 	uint16_t x, y;
 	init_layer0();
-	poison_x = -1;
-	poison_y = -1;
-	apple_x = -1;
-	apple_y = -1;
-	snake_length = 0;
-	snake_head = (void*)BANK_RAM;
-	snake_tail = (void*)BANK_RAM;
+	poison_x = poison_y = apple_x = apple_y = -1;
+	snake_length = score = 0;
+	snake_head = snake_tail = (void*)BANK_RAM;
 	SnakeDirection = DirSouth;
 	MoveDirection = DirSouth;
 	set_bank(SNAKE_BANK, 0xFF);
@@ -576,7 +565,6 @@ void reset() {
 	increase_length(x, y--);
 	increase_length(x, y--);
 	increase_length(x, y--);
-	score = 0;
 	make_apple();
 	redraw_game();
 }
@@ -642,9 +630,6 @@ void draw_menu_title(const char *text, size_t len) {
 	size_t i;
 	slider_track_id = 0;
 	string_len = strlen(text);
-	if (len < string_len + 2) {
-		len = string_len + 2;
-	}
 	diff = (len - string_len) - 2;
 	string_start = diff>>1;
 	string_end = (diff>>1)+(diff&1);
@@ -686,13 +671,11 @@ void end_menu() {
 	}
 	draw_raw_char(BR_BORDER, 6, 0);
 }
-static uint8_t title_clock = 0;
+uint8_t title_clock = 0;
 clock_t curtime = 0, prevtime = 0, ticks = 0, jiffies = 0;
 void init_time() {
-	prevtime = clock();
-	curtime = clock();
-	jiffies = 0;
-	ticks = 0;
+	prevtime = curtime = clock();
+	jiffies = ticks = 0;
 }
 int16_t l0_brightness = 255;
 int16_t l0_tgt_brightness = 255;
@@ -729,8 +712,7 @@ void move_title() {
 }
 void enter_menu() {
 	play_menu_music();
-	l0_tgt_brightness = 255;
-	l1_tgt_brightness = 255;
+	l0_tgt_brightness = l1_tgt_brightness = 255;
 	target_title_x = title_x_in_menu;
 	while (l0_brightness != l0_tgt_brightness || l1_brightness != l1_tgt_brightness) {
 		update_time();
@@ -747,18 +729,28 @@ void enter_menu() {
 void exit_menu() {
 	vera_layer_enable(0b11);
 }
-void credits() {
+const char *versionTextStr = VERSION_STRING;
+void credits()
+{
 	InputAction actions = 0;
-	size_t menuidx = 0;
+	size_t menu_width = 22;
+	size_t version_text_width = 0;
 	enter_menu();
 	target_title_x = title_x_in_menu;
-	while (1) {
+	version_text_width = strlen(versionTextStr) + 4;
+	if (version_text_width > menu_width) {
+		menu_width = version_text_width;
+	}
+	while (1)
+	{
 		move_title();
 		update_inputs();
 		actions = inputs_kbd_pressed();
-		draw_menu_title("Credits", 22);
+		draw_menu_title("Credits", menu_width);
 		draw_menu_item("Game by Cutiemeow32", false);
 		draw_menu_item("Music by Crisps", false);
+		draw_menu_separator();
+		draw_menu_item(versionTextStr, false);
 		draw_menu_separator();
 		draw_menu_item("Quit", true);
 		end_menu();
@@ -779,13 +771,11 @@ void slider(const char *text, uint8_t value, bool selected, const char *post_fmt
 	size_t string_len = strlen(text);
 	size_t diff = (menu_width - string_len) - 3;
 	size_t slider_len = diff;
-	size_t i = 0;
+	size_t i;
 	size_t menu_x = 20-(menu_width>>1);
-	uint16_t min_pos_x = menu_x + 2 + string_len;
-	uint16_t max_pos_x = 0;
-	uint32_t tmp1 = 0, tmp2 = 0;
-	uint16_t pos = 0;
-	size_t post_strlen = 0;
+	uint32_t min_pos_x = menu_x + string_len - 1;
+	uint32_t max_pos_x;
+	size_t post_strlen;
 	post_strlen = snprintf(NULL, 0, post_fmt, value);
 	slider_len -= post_strlen;
 	max_pos_x = min_pos_x + slider_len;
@@ -805,17 +795,9 @@ void slider(const char *text, uint8_t value, bool selected, const char *post_fmt
 	draw_raw_char(SLIDER_R, 0, 6);
 	printf(post_fmt, value);
 	draw_raw_char(MR_BORDER, 6, 0);
-	min_pos_x <<= 3;
-	max_pos_x <<= 3;
-	max_pos_x -= 5;
-	tmp1 = min_pos_x;
-	tmp1 *= (255 - value);
-	tmp2 = max_pos_x;
-	tmp2 *= value;
-	tmp1 >>= 8;
-	tmp2 >>= 8;
-	pos = tmp1 + tmp2;
-	slider_track(slider_track_id++, pos, (menu_y << 3) - 1);
+	min_pos_x = (((min_pos_x << 3) - 4) * (255 - value)) >> 8;
+	max_pos_x += (((max_pos_x << 3) - 8) * value) >> 8;
+	slider_track(slider_track_id++, min_pos_x + max_pos_x, (menu_y << 3) - 1);
 }
 void fakesnake(uint16_t x, uint16_t y) {
 	static uint8_t frame = 0;
@@ -823,7 +805,7 @@ void fakesnake(uint16_t x, uint16_t y) {
 	SnakeData *old_snake_head = snake_head;
 	SnakeData *old_snake_tail = snake_tail;
 	size_t old_snake_len = snake_length;
-	static SnakeData fake_snake[8];
+	SnakeData fake_snake[8];
 	snake_head = fake_snake;
 	snake_tail = fake_snake + 8;
 	snake_length = 8;
@@ -955,12 +937,13 @@ void options() {
 		update_inputs();
 		actions = inputs_kbd_pressed();
 		draw_menu_title("Options", 28);
-		draw_menu_item("Snake color:", false);
+		draw_menu_item(snake_colour_text, false);
 		slider("R", (snake_color->r << 4) | snake_color->r, menuidx == 0, "$%02x");
 		slider("G", (snake_color->g << 4) | snake_color->g, menuidx == 1, "$%02x");
 		slider("B", (snake_color->b << 4) | snake_color->b, menuidx == 2, "$%02x");
-		draw_menu_item("Volume Mixer", menuidx == 3);
-		draw_menu_item("Back", menuidx == 4);
+		draw_menu_item(next_language_text, menuidx == 3);
+		draw_menu_item("Volume Mixer", menuidx == 4);
+		draw_menu_item("Back", menuidx == 5);
 		end_menu();
 		l0_tgt_brightness = menuidx < 3 ? 0 : 255;
 		update_snake_color();
@@ -991,22 +974,30 @@ void options() {
 				}
 			}
 		}
-		update_menu_idx(actions, 4, &menuidx);
+		update_menu_idx(actions, 5, &menuidx);
 		if (actions & A) {
-			if (menuidx == 3) {
-				l0_tgt_brightness = 255;
-				play_menu_select();
-				volume_options();
-				enter_menu();
-			} else if (menuidx == 4) {
-				play_menu_select();
-				break;
-			} else {
-				play_fail_move();
+			switch (menuidx) {
+				case 3:
+					british = !british;
+					loadlang(british);
+					break;
+				case 4:
+					l0_tgt_brightness = 255;
+					play_menu_select();
+					volume_options();
+					enter_menu();
+					break;
+				case 5:
+					play_menu_select();
+					goto options_end;
+				default:
+					play_fail_move();
+					break;
 			}
 		}
 		update_time();
 	}
+options_end:
 	save_config();
 	exit_menu();
 }
@@ -1060,20 +1051,27 @@ void main_menu() {
 		if (actions & A) {
 			init_time(); // For some reason the menu select bugs out if I don't do this.
 			play_menu_select();
-			if (menuidx == 0) {
-				reset();
-				restarted = true;
-			} else if (menuidx == 1) {
-				options();
-			} else if (menuidx == 2) {
-				credits();
-			} else {
-				done = true;
-			}
-			break;
+			switch (menuidx) {
+				case 0:
+					reset();
+					restarted = true;
+					goto menu_end;
+				case 1:
+					options();
+					enter_menu();
+					break;
+				case 2:
+					credits();
+					enter_menu();
+					break;
+				default:
+					done = true;
+					goto menu_end;
+				}
 		}
 		update_time();
 	}
+	menu_end:
 	exit_menu();
 }
 void pausemenu() {
@@ -1111,24 +1109,27 @@ void pausemenu() {
 		if (actions & A) {
 			init_time(); // For some reason the menu select bugs out if I don't do this.
 			play_menu_select();
-			if (menuidx == 0) {
-				break;
-			} else if (menuidx == 1) {
-				options();
-				enter_menu();
-				update_snake_color();
-			} else if (menuidx == 2) {
-				reset();
-				restarted = true;
-				break;
-			} else {
-				done = true;
-				break;
+			switch (menuidx) {
+				case 0:
+					goto pausemenu_end;
+				case 1:
+					options();
+					enter_menu();
+					update_snake_color();
+					break;
+				case 2:
+					reset();
+					restarted = true;
+					goto pausemenu_end;
+				default:
+					done = true;
+					goto pausemenu_end;
 			}
 			// Can't do break here because the options menu should not exit this menu.
 		}
 		update_time();
 	}
+pausemenu_end:
 	exit_menu();
 }
 void gameover() {
@@ -1183,8 +1184,7 @@ void gameover() {
 }
 void enter_game() {
 	play_game_music();
-	l0_tgt_brightness = 255;
-	l1_tgt_brightness = 255;
+	l0_tgt_brightness = l1_tgt_brightness = 255;
 	target_title_x = title_x_outside_menu;
 	init_time();
 	while (l0_brightness != l0_tgt_brightness || l1_brightness != l1_tgt_brightness) {
@@ -1198,8 +1198,7 @@ void enter_game() {
 	redraw_game();
 	clear_slider_tracks();
 	clear_focus();
-	l1_tgt_brightness = 0;
-	l0_tgt_brightness = 0;
+	l1_tgt_brightness = l0_tgt_brightness = 0;
 	while (l0_brightness != l0_tgt_brightness || l1_brightness != l1_tgt_brightness) {
 		update_time();
 		move_title();
@@ -1304,6 +1303,7 @@ int main(int argc, char **argv) {
 	setup_focus();
 	init_config();
 	load_config();
+	loadlang(british);
 	done = false;
 	restarted = false;
 	while (1) {

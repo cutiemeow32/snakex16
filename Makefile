@@ -13,7 +13,8 @@ TARGETS := cx16
 
 # Name of the final, single-file executable.
 # Default: name of the current dir with target name appended
-PROGRAM := SNAKEX16
+PROGRAM_US := SNKX16US
+PROGRAM_GB := SNKX16GB
 
 # Path(s) to additional libraries required for linking the program
 # Use only if you don't want to place copies of the libraries in SRCDIR
@@ -27,7 +28,7 @@ CONFIG  :=
 
 # Additional C compiler flags and options.
 # Default: none
-CFLAGS  =
+CFLAGS  = -Igen
 
 # Additional assembler flags and options.
 # Default: none
@@ -205,7 +206,8 @@ TARGETLIST := $(subst $(COMMA),$(SPACE),$(TARGETS))
 ifeq ($(words $(TARGETLIST)),1)
 
 # Set PROGRAM to something like 'myprog.c64'.
-override PROGRAM := $(PROGRAM).PRG
+override PROGRAM_US := $(PROGRAM_US).PRG
+override PROGRAM_GB := $(PROGRAM_GB).PRG
 
 # Set SOURCES to something like 'src/foo.c src/bar.s'.
 # Use of assembler files with names ending differently than .s is deprecated!
@@ -222,10 +224,12 @@ SOURCES += $(wildcard $(SRCDIR)/$(TARGETLIST)/*.asm)
 SOURCES += $(wildcard $(SRCDIR)/$(TARGETLIST)/*.a65)
 
 # Set OBJECTS to something like 'obj/c64/foo.o obj/c64/bar.o'.
-OBJECTS := $(addsuffix .o,$(basename $(addprefix $(TARGETOBJDIR)/,$(notdir $(SOURCES)))))
+OBJECTS_US := $(addsuffix .o,$(basename $(addprefix $(TARGETOBJDIR)/us/,$(notdir $(SOURCES)))))
+OBJECTS_GB := $(addsuffix .o,$(basename $(addprefix $(TARGETOBJDIR)/gb/,$(notdir $(SOURCES)))))
 
 # Set DEPENDS to something like 'obj/c64/foo.d obj/c64/bar.d'.
-DEPENDS := $(OBJECTS:.o=.d)
+DEPENDS_US := $(OBJECTS_US:.o=.d)
+DEPENDS_GB := $(OBJECTS_GB:.o=.d)
 
 # Add to LIBS something like 'src/foo.lib src/c64/bar.lib'.
 LIBS += $(wildcard $(SRCDIR)/*.lib)
@@ -244,7 +248,7 @@ endif
 .SUFFIXES:
 .PHONY: all test clean zap love
 
-all: $(PROGRAM)
+all: $(PROGRAM_US) $(PROGRAM_GB)
 
 -include $(DEPENDS)
 -include $(STATEFILE)
@@ -282,29 +286,37 @@ $(foreach o,$(subst $(COMMA),$(SPACE),$(OPTIONS)),$(eval $(_$o_)))
 CC65TARGET := $(firstword $(subst .,$(SPACE),$(TARGETLIST)))
 
 # The remaining targets.
-$(TARGETOBJDIR):
+$(TARGETOBJDIR)/us $(TARGETOBJDIR)/gb:
 	$(call MKDIR,$@)
 $(CONFIG):
 
 vpath %.c $(SRCDIR)/$(TARGETLIST) $(SRCDIR)
 
-$(TARGETOBJDIR)/%.o: %.c | $(TARGETOBJDIR)
-	cl65 -t $(CC65TARGET) -c --create-dep $(@:.o=.d) $(CFLAGS) -o $@ $<
+$(TARGETOBJDIR)/us/%.o: %.c | $(TARGETOBJDIR)/us genfiles
+	cl65 -DAMERICAN -t $(CC65TARGET) -c --create-dep $(@:.o=.d) $(CFLAGS) -o $@ $<
+$(TARGETOBJDIR)/gb/%.o: %.c | $(TARGETOBJDIR)/gb genfiles
+	cl65 -DBRITISH -t $(CC65TARGET) -c --create-dep $(@:.o=.d) $(CFLAGS) -o $@ $<
 
 vpath %.s $(SRCDIR)/$(TARGETLIST) $(SRCDIR)
 
-$(TARGETOBJDIR)/%.o: %.s | $(TARGETOBJDIR)
-	cl65 -t $(CC65TARGET) -c --create-dep $(@:.o=.d) $(ASFLAGS) -o $@ $<
+$(TARGETOBJDIR)/us/%.o: %.s | $(TARGETOBJDIR)/us genfiles
+	cl65 -DAMERICAN -t $(CC65TARGET) -c --create-dep $(@:.o=.d) $(ASFLAGS) -o $@ $<
+$(TARGETOBJDIR)/gb/%.o: %.s | $(TARGETOBJDIR)/gb genfiles
+	cl65 -DBRITISH -t $(CC65TARGET) -c --create-dep $(@:.o=.d) $(ASFLAGS) -o $@ $<
 
 vpath %.asm $(SRCDIR)/$(TARGETLIST) $(SRCDIR)
 
-$(TARGETOBJDIR)/%.o: %.asm | $(TARGETOBJDIR)
-	cl65 -t $(CC65TARGET) -c --create-dep $(@:.o=.d) $(ASFLAGS) -o $@ $<
+$(TARGETOBJDIR)/us/%.o: %.asm | $(TARGETOBJDIR)/us genfiles
+	cl65 -DAMERICAN -t $(CC65TARGET) -c --create-dep $(@:.o=.d) $(ASFLAGS) -o $@ $<
+$(TARGETOBJDIR)/gb/%.o: %.asm | $(TARGETOBJDIR)/gb genfiles
+	cl65 -DBRITISH -t $(CC65TARGET) -c --create-dep $(@:.o=.d) $(ASFLAGS) -o $@ $<
 
 vpath %.a65 $(SRCDIR)/$(TARGETLIST) $(SRCDIR)
 
-$(TARGETOBJDIR)/%.o: %.a65 | $(TARGETOBJDIR)
-	cl65 -t $(CC65TARGET) -c --create-dep $(@:.o=.d) $(ASFLAGS) -o $@ $<
+$(TARGETOBJDIR)/us/%.o: %.a65 | $(TARGETOBJDIR)/us genfiles
+	cl65 -DAMERICAN -t $(CC65TARGET) -c --create-dep $(@:.o=.d) $(ASFLAGS) -o $@ $<
+$(TARGETOBJDIR)/gb/%.o: %.a65 | $(TARGETOBJDIR)/gb genfiles
+	cl65 -DBRITISH -t $(CC65TARGET) -c --create-dep $(@:.o=.d) $(ASFLAGS) -o $@ $<
 
 vpath %.png $(SRCDIR)/$(TARGETLIST) $(SRCDIR)
 ZSM_FILES = $(wildcard res/*.ZSM)
@@ -313,19 +325,60 @@ ZSM_DEST_FILES = $(patsubst res/%,%,$(ZSM_FILES))
 	cp $< $@
 copy_files: $(ZSM_DEST_FILES)
 
-$(PROGRAM): $(CONFIG) $(OBJECTS) $(LIBS) copy_files
-	cl65 -t $(CC65TARGET) $(LDFLAGS) -o $@ $(patsubst %.cfg,-C %.cfg,$(CONFIG)) $(OBJECTS) $(LIBS)
+GENFILES := 
+GENDIR := gen
+gen/:
+	@mkdir -p $@
 
-test: $(PROGRAM)
+$(GENDIR)/version.h: gen/
+	@./scripts/gen_version.py
+
+$(SRCDIR)/sintable.bin:
+	@./scripts/sin.py
+
+GENFILES += $(GENDIR)/version.h $(SRCDIR)/sintable.bin
+CFLAGS += -I$(GENDIR)
+genfiles: gen/ $(GENFILES)
+.PHONY: genfiles $(GENFILES)
+
+$(PROGRAM_US): $(CONFIG) $(OBJECTS_US) $(LIBS) copy_files
+	cl65 -DAMERICAN -t $(CC65TARGET) $(LDFLAGS) -o $@ $(patsubst %.cfg,-C %.cfg,$(CONFIG)) $(OBJECTS_US) $(LIBS)
+
+$(PROGRAM_GB): $(CONFIG) $(OBJECTS_GB) $(LIBS) copy_files
+	cl65 -DBRITISH -t $(CC65TARGET) $(LDFLAGS) -o $@ $(patsubst %.cfg,-C %.cfg,$(CONFIG)) $(OBJECTS_GB) $(LIBS)
+
+test_us: $(PROGRAM_US)
 	$(PREEMUCMD)
 	$(EMUCMD) $<
 	$(POSTEMUCMD)
+test_gb: $(PROGRAM_GB)
+	$(PREEMUCMD)
+	$(EMUCMD) $<
+	$(POSTEMUCMD)
+test: test_gb
 
 clean:
-	$(call RMFILES,$(OBJECTS))
-	$(call RMFILES,$(DEPENDS))
+	$(call RMFILES,$(OBJECTS_US))
+	$(call RMFILES,$(DEPENDS_US))
+	$(call RMFILES,$(OBJECTS_GB))
+	$(call RMFILES,$(DEPENDS_GB))
 	$(call RMFILES,$(REMOVES))
-	$(call RMFILES,$(PROGRAM))
+	$(call RMFILES,$(PROGRAM_US))
+	$(call RMFILES,$(PROGRAM_GB))
+	$(call RMFILES,$(GENFILES))
+	$(call RMFILES,$(ZSM_DEST_FILES))
+	$(call RMFILES,$(wildcard dump-*.bin))
+	$(call RMFILES,dump.bin)
+	$(call RMFILES,$(wildcard *.BIN))
+	$(call RMFILES,$(wildcard *.LOC))
+	$(call RMFILES,$(wildcard *.PRG))
+	$(call RMFILES,$(wildcard dist/*.PRG))
+	$(call RMFILES,$(wildcard dist/*.BIN))
+	$(call RMFILES,$(wildcard dist/*.LOC))
+	$(call RMFILES,$(wildcard dist/*.ZSM))
+	$(call RMFILES,$(wildcard *.lbl))
+	$(call RMFILES,dist.zip)
+	$(call RMFILES,CONFIG.SNAKE)
 
 else # $(words $(TARGETLIST)),1
 

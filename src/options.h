@@ -1,6 +1,7 @@
 #ifndef OPTIONS_H
 #define OPTIONS_H
 #include <stdint.h>
+#include <stdbool.h>
 #include "palette.h"
 typedef struct MenuColors {
 	uint8_t fg;
@@ -11,6 +12,7 @@ extern MenuColors *menu_colors;
 extern PaletteEntry *snake_color;
 extern uint8_t music_atten;
 extern uint8_t sfx_atten;
+extern bool british;
 #endif
 void init_snake_color();
 void init_config();

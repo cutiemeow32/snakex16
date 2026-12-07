@@ -4,7 +4,7 @@
             "name": "CC65",
             "includePath": [
                 "${workspaceFolder}/**",
-                "/usr/share/cc65/include"
+                "${env:CC65_HOME}/include"
             ],
             "defines": [
                 "__CX16__",

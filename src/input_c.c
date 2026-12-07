@@ -17,7 +17,6 @@ void update_kbd_actions() {
     uint16_t pressed;
     uint16_t just_pressed;
     uint16_t new_actions;
-    char *btns = "><V^+-YBRLXA";
     if (!kbd_actions_initialized) {
         kbd_actions_initialized = true;
         memset(timers, 0, 16);

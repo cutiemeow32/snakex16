@@ -14,8 +14,7 @@ Tiles *border_tiles = &_border_tiles;
 Tiles _item_tiles;
 Tiles *item_tiles = &_item_tiles;
 void reset_tiles() {
-	cur_tile_start = 0;
-	pal_offset = 0;
+	cur_tile_start = pal_offset = 0;
 }
 void upload_empty_tile() {
 	size_t i = 0;
@@ -31,11 +30,7 @@ void upload_tiles(Tiles **output, const char *filename_stem) {
 	char *pal_fname;
 	size_t stem_len;
 	size_t read_bytes;
-	size_t i, i2;
 	size_t full_read_bytes;
-	if (*output == NULL) {
-		*output = (Tiles*)malloc(sizeof(Tiles));
-	}
 	stem_len = strlen(filename_stem);
 	tile_fname = (char*)malloc(stem_len + 5);
 	pal_fname = (char*)malloc(stem_len + 9);
