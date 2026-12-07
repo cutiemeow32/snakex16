@@ -32,7 +32,7 @@ void play_drink_poison() {
 	zsm_play(1);
 }
 void audio_init() {
-	zsm_init_engine(5);
+	zsm_init_engine(3);
 	music_id = 0;
 	prev_music_ticks = 0;
 	music_ticks = 0;

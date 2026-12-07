@@ -735,6 +735,7 @@ void enter_menu() {
 	while (l0_brightness != l0_tgt_brightness || l1_brightness != l1_tgt_brightness) {
 		update_time();
 		move_title();
+		update_inputs();
 	}
 	bgcolor(0);
 	textcolor(0);

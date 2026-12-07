@@ -7,9 +7,12 @@
 #include "macptr.h"
 uint8_t cur_tile_start = 0;
 uint8_t pal_offset = 0;
-Tiles *snake_tiles = NULL;
-Tiles *border_tiles = NULL;
-Tiles *item_tiles = NULL;
+Tiles _snake_tiles;
+Tiles *snake_tiles = &_snake_tiles;
+Tiles _border_tiles;
+Tiles *border_tiles = &_border_tiles;
+Tiles _item_tiles;
+Tiles *item_tiles = &_item_tiles;
 void reset_tiles() {
 	cur_tile_start = 0;
 	pal_offset = 0;
