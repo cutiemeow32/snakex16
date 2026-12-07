@@ -1,0 +1,8 @@
+dump-*.bin
+obj/
+*.PRG
+CONFIG.SNAKE
+*.BIN
+*.lbl
+dist/*.ZSM
+dist.zip
