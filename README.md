@@ -22,7 +22,7 @@ Now with a launcher thumbnail, and a toggle for British/American English!
 
 [Latest Release](https://github.com/cutiemeow32/snakex16/releases)
 
-Development Build (Coming soon)
+[Development Build](https://nightly.link/cutiemeow32/snakex16/workflows/build/main/dist.zip)
 
 ## Misc. info
 
