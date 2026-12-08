@@ -1,8 +1,7 @@
 .PHONY: dist
-dist: $(PROGRAM_US) $(PROGRAM_GB) $(OUT_RES_FILES)
-	cp $(PROGRAM_US) dist/SNKX16US.PRG
-	cp $(PROGRAM_GB) dist/SNKX16GB.PRG
-	cp US.LOC GB.LOC dist
+dist: $(PROGRAMS) $(LOCALE_FILES) $(OUT_RES_FILES) $(ZSM_DEST_FILES) LICENSE
+	cp $(PROGRAMS) dist/
+	cp $(LOCALE_FILES) dist
 	cp $(OUT_RES_FILES) dist
 	cp $(ZSM_DEST_FILES) dist
 	cp LICENSE dist

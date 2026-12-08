@@ -285,9 +285,11 @@ genfiles: gen/ $(GENFILES)
 ALL_DEPENDS :=
 ALL_OBJECTS := 
 ALL_TESTS :=
+LOCALE_FILES := 
 define regional_variant
 # Set PROGRAM_<variant> to something like 'myprog.prg'.
 override PROGRAM_$2 := $$(PROGRAM_$2).PRG
+LOCALE_FILES += $2.LOC
 all_$1: $$(PROGRAM_$2)
 PROGRAMS += $$(PROGRAM_$2)
 # Set OBJECTS to something like 'obj/c64/us/foo.o obj/c64/gb/bar.o'.
