@@ -1,0 +1,112 @@
+name: Build Snake X16
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+  release:
+    types: published
+  schedule:
+    - cron: 0 0 * * *
+      timezone: Etc/UTC
+env:
+  CC65_SRCDIR: ${{ github.workspace }}/cc65
+  SNAKEX16_SRCDIR: ${{ github.workspace }}/snakex16
+  PREFIX: ${{ github.workspace }}/prefix
+  CC65_HOME: ${{ github.workspace }}/prefix/share/cc65
+  VENV_DIR: ${{ github.workspace }}/venv
+jobs:
+  build-cc65:
+    runs-on: ubuntu-latest
+    steps:
+    - name: Create CC65 prefix
+      run: mkdir -p $PREFIX/{share/cc65,bin}
+    - uses: actions/checkout@v7
+      with:
+        repository: cc65/cc65
+        path: ${{ env.CC65_SRCDIR }}
+    - name: Restore CC65 build data cache
+      uses: actions/cache/restore@v6
+      with:
+        path: |
+          ${{ env.CC65_SRCDIR }}/bin
+          ${{ env.CC65_SRCDIR }}/html
+          ${{ env.CC65_SRCDIR }}/info
+          ${{ env.CC65_SRCDIR }}/lib
+          ${{ env.CC65_SRCDIR }}/libwrk
+          ${{ env.CC65_SRCDIR }}/target
+          ${{ env.CC65_SRCDIR }}/testwrk
+          ${{ env.CC65_SRCDIR }}/wrk
+          ${{ env.CC65_SRCDIR }}/cc65.zip
+        key: ${{ runner.os }}-${{runner.arch}}-cc65-build-data
+    - name: Build CC65
+      run: make -j$(nproc) -C ${{ env.CC65_SRCDIR }}
+    - name: Cache CC65 build data
+      uses: actions/cache/save@v6
+      with:
+        path: |
+          ${{ env.CC65_SRCDIR }}/bin
+          ${{ env.CC65_SRCDIR }}/html
+          ${{ env.CC65_SRCDIR }}/info
+          ${{ env.CC65_SRCDIR }}/lib
+          ${{ env.CC65_SRCDIR }}/libwrk
+          ${{ env.CC65_SRCDIR }}/target
+          ${{ env.CC65_SRCDIR }}/testwrk
+          ${{ env.CC65_SRCDIR }}/wrk
+          ${{ env.CC65_SRCDIR }}/cc65.zip
+        key: ${{ runner.os }}-${{runner.arch}}-cc65-build-data
+    - name: Install CC65
+      run: make -j4 install -C ${{ env.CC65_SRCDIR }}
+    - name: Upload CC65 artifact
+      uses: actions/upload-artifact@v7.0.2
+      with:
+        name: cc65-prefix
+        path: ${{ env.PREFIX }}
+        retention-days: 2
+        overwrite: true
+        include-hidden-files: true
+        archive: true
+        if-no-files-found: error
+  build:
+    runs-on: ubuntu-latest
+    needs: build-cc65
+    steps:
+    - name: Download CC65 artifact
+      uses: actions/download-artifact@v8.0.2
+      with:
+        name: cc65-prefix
+        path: ${{env.PREFIX}}
+    - uses: actions/checkout@v7
+      with:
+        path: ${{env.SNAKEX16_SRCDIR}}
+    - name: Restore Python venv cache
+      uses: actions/cache/restore@v6
+      with:
+        path: ${{env.VENV_DIR}}
+        key: ${{runner.os}}-${{runner.arch}}-venv
+    - name: Create Python venv for scripts
+      run: |
+        python -m venv ${{ env.VENV_DIR }}
+        source ${{ env.VENV_DIR }}/bin/activate
+        pip install -r ${{ env.SNAKEX16_SRCDIR }}/requirements.txt
+    - name: Save Python venv cache
+      uses: actions/cache/save@v6
+      with:
+        path: ${{env.VENV_DIR}}
+        key: ${{runner.os}}-${{runner.arch}}-venv
+    - name: Build distribution ZIP file
+      run: make dist PYTHON=${{env.VENV_DIR}}/bin/python3 -j$(nproc) -C ${{env.SNAKEX16_SRCDIR}}
+    - name: Upload distribution ZIP file
+      uses: actions/upload-artifact@v7.0.2
+      with:
+        name: dist
+        path: ${{env.SNAKEX16_SRCDIR}}/dist.zip
+        archive: false
+        overwrite: true
+        if-no-files-found: error
+    - name: Release
+      uses: softprops/action-gh-release@v3
+      if: github.ref_type == 'tag'
+      with:
+        files: ${{env.SNAKEX16_SRCDIR}}/dist.zip
