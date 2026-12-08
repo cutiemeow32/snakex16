@@ -746,7 +746,7 @@ void credits()
 		move_title();
 		update_inputs();
 		actions = inputs_kbd_pressed();
-		draw_menu_title("Credits", menu_width);
+		draw_menu_title("Credits and Version", menu_width);
 		draw_menu_item("Game by Cutiemeow32", false);
 		draw_menu_item("Music by Crisps", false);
 		draw_menu_separator();
@@ -1036,10 +1036,10 @@ void main_menu() {
 		move_title();
 		update_inputs();
 		actions = inputs_kbd_pressed();
-		draw_menu_title("Main Menu", 12);
+		draw_menu_title("Main Menu", 21);
 		draw_menu_item("Start", menuidx == 0);
 		draw_menu_item("Options", menuidx == 1);
-		draw_menu_item("Credits", menuidx == 2);
+		draw_menu_item("Credits and Version", menuidx == 2);
 		draw_menu_item("Quit", menuidx == 3);
 		end_menu();
 		update_menu_idx(actions, 3, &menuidx);
@@ -1095,14 +1095,15 @@ void pausemenu() {
 		move_title();
 		update_inputs();
 		actions = inputs_kbd_pressed();
-		draw_menu_title("Paused", 10);
+		draw_menu_title("Paused", 21);
 		draw_menu_item("Continue", menuidx == 0);
 		draw_menu_item("Options", menuidx == 1);
 		draw_menu_item("Retry!", menuidx == 2);
-		draw_menu_item("Quit", menuidx == 3);
+        draw_menu_item("Credits and Version", menuidx == 3);
+		draw_menu_item("Quit", menuidx == 4);
 		end_menu();
 
-		update_menu_idx(actions, 3, &menuidx);
+		update_menu_idx(actions, 4, &menuidx);
 		if (actions & Start) {
 			init_time(); // For some reason the menu select bugs out if I don't do this.
 			play_menu_select();
@@ -1132,6 +1133,10 @@ void pausemenu() {
 					reset();
 					restarted = true;
 					goto pausemenu_end;
+                case 3:
+                    credits();
+                    enter_menu();
+                    break;
 				default:
 					done = true;
 					goto pausemenu_end;
