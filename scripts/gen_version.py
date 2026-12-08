@@ -5,6 +5,7 @@ import os
 
 scriptdir = path.realpath(path.dirname(__file__))
 repodir = path.realpath(path.dirname(scriptdir))
+srcdir = path.join(repodir, "src")
 gendir = path.join(repodir, "gen")
 version_h = path.join(gendir, "version.h")
 
@@ -15,17 +16,29 @@ with open(version_h, "wt") as f:
 #define VERSION_H
 
 """)
-    proc = run(["git", "describe", "--tags", "--dirty", "--abbrev", "--always"], capture_output=True, text=True)
+
+    dirty_str = " (Dirty)"
+    proc = run(["git", "describe", "--tags", f"--dirty={dirty_str}", "--abbrev", "--always"], capture_output=True, text=True)
     proc.check_returncode()
     commit = proc.stdout.splitlines()[0]
     
     f.write(f"#define COMMIT \"{commit}\"\n")
     versionString = f"Version {commit}"
     max_len = 28
+
     if len(versionString) > max_len:
-        versionString = f"{versionString[0:max_len - 3]}..."
+        if versionString.endswith(dirty_str):
+            versionString = versionString.removesuffix(dirty_str)
+            versionString = f"{versionString[0:max_len - 3 - len(dirty_str)]}...{dirty_str}"
+        else:
+            versionString = f"{versionString[0:max_len - 3]}..."
     f.write(f"#define VERSION_STRING \"{versionString}\"\n")
     f.write("""
 
 #endif
+""")
+with open(path.join(gendir, "version.c"), "wt") as f:
+    f.write("""
+#include <version.h>
+const char *version_string = VERSION_STRING;
 """)

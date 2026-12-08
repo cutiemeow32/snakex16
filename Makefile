@@ -184,6 +184,8 @@ TARGETLIST := $(subst $(COMMA),$(SPACE),$(TARGETS))
 
 ifeq ($(words $(TARGETLIST)),1)
 
+GENDIR := gen
+
 # Set SOURCES to something like 'src/foo.c src/bar.s'.
 # Use of assembler files with names ending differently than .s is deprecated!
 SOURCES := $(wildcard $(SRCDIR)/*.c)
@@ -197,6 +199,8 @@ SOURCES += $(wildcard $(SRCDIR)/$(TARGETLIST)/*.c)
 SOURCES += $(wildcard $(SRCDIR)/$(TARGETLIST)/*.s)
 SOURCES += $(wildcard $(SRCDIR)/$(TARGETLIST)/*.asm)
 SOURCES += $(wildcard $(SRCDIR)/$(TARGETLIST)/*.a65)
+
+SOURCES += $(GENDIR)/version.c
 
 
 # Add to LIBS something like 'src/foo.lib src/c64/bar.lib'.
@@ -262,6 +266,7 @@ $(CONFIG):
 
 vpath %.c $(SRCDIR)/$(TARGETLIST) $(SRCDIR)
 vpath %.s $(SRCDIR)/$(TARGETLIST) $(SRCDIR)
+vpath %.c $(GENDIR) $(SRCDIR)
 vpath %.asm $(SRCDIR)/$(TARGETLIST) $(SRCDIR)
 vpath %.a65 $(SRCDIR)/$(TARGETLIST) $(SRCDIR)
 vpath %.png $(SRCDIR)/$(TARGETLIST) $(SRCDIR)
@@ -272,17 +277,18 @@ ZSM_DEST_FILES = $(patsubst res/%,%,$(ZSM_FILES))
 copy_files: $(ZSM_DEST_FILES)
 
 GENFILES := 
-GENDIR := gen
 gen/:
 	@mkdir -p $@
 
 $(GENDIR)/version.h: gen/
+	@echo scrips/gen_version.py
 	@$(PYTHON) ./scripts/gen_version.py
 
 $(SRCDIR)/sintable.bin:
+	@echo scripts/sin.py
 	@$(PYTHON) ./scripts/sin.py
 
-GENFILES += $(GENDIR)/version.h $(SRCDIR)/sintable.bin
+GENFILES += $(GENDIR)/version.h $(GENDIR)/version.c $(SRCDIR)/sintable.bin
 CFLAGS += -I$(GENDIR)
 genfiles: gen/ $(GENFILES)
 .PHONY: genfiles $(GENFILES)
@@ -332,6 +338,10 @@ box16_$1: $$(PROGRAM_$2)
 endef
 $(eval $(call regional_variant,us,US,AMERICAN))
 $(eval $(call regional_variant,gb,GB,BRITISH))
+.PHONY: $(PROGRAMS) all
+all: $(PROGRAMS)
+$(PROGRAMS): genfiles
+$(ALL_OBJECTS): $(GENFILES) genfiles
 ifeq ($(REGION),)
 test: test_gb
 box16: box16_gb

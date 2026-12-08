@@ -734,7 +734,7 @@ void enter_menu() {
 void exit_menu() {
 	vera_layer_enable(0b11);
 }
-const char *versionTextStr = VERSION_STRING;
+extern const char *version_string;
 void credits()
 {
 	InputAction actions = 0;
@@ -742,7 +742,7 @@ void credits()
 	size_t version_text_width = 0;
 	enter_menu();
 	target_title_x = title_x_in_menu;
-	version_text_width = strlen(versionTextStr) + 4;
+	version_text_width = strlen(version_string) + 4;
 	if (version_text_width > menu_width) {
 		menu_width = version_text_width;
 	}
@@ -755,7 +755,7 @@ void credits()
 		draw_menu_item("Game by Cutiemeow32", false);
 		draw_menu_item("Music by Crisps", false);
 		draw_menu_separator();
-		draw_menu_item(versionTextStr, false);
+		draw_menu_item(version_string, false);
 		draw_menu_separator();
 		draw_menu_item("Quit", true);
 		end_menu();
