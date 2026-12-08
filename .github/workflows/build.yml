@@ -30,6 +30,7 @@ jobs:
       with:
         repository: cc65/cc65
         path: ${{ env.CC65_SRCDIR }}
+        recursive: true
     - name: Restore CC65 build data cache
       uses: actions/cache/restore@v6
       with:
