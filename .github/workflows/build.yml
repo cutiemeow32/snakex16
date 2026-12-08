@@ -30,7 +30,6 @@ jobs:
       with:
         repository: cc65/cc65
         path: ${{ env.CC65_SRCDIR }}
-        recursive: true
     - name: Restore CC65 build data cache
       uses: actions/cache/restore@v6
       with:
@@ -87,6 +86,7 @@ jobs:
     - uses: actions/checkout@v7
       with:
         path: ${{env.SNAKEX16_SRCDIR}}
+        submodules: true
     - name: Restore Python venv cache
       uses: actions/cache/restore@v6
       with:
