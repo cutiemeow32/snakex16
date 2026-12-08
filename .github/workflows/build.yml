@@ -96,7 +96,7 @@ jobs:
         path: ${{env.VENV_DIR}}
         key: ${{runner.os}}-${{runner.arch}}-venv
     - name: Build distribution ZIP file
-      run: make dist PYTHON=${{env.VENV_DIR}}/bin/python3 -j$(nproc) -C ${{env.SNAKEX16_SRCDIR}}
+      run: env PATH="${{env.PREFIX}}/bin:$PATH" make dist PYTHON=${{env.VENV_DIR}}/bin/python3 -j$(nproc) -C ${{env.SNAKEX16_SRCDIR}}
     - name: Upload distribution ZIP file
       uses: actions/upload-artifact@v7.0.2
       with:
