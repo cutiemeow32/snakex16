@@ -77,6 +77,8 @@ jobs:
       with:
         name: cc65-prefix
         path: ${{env.PREFIX}}
+    - name: Make CC65 binaries executable
+      run: chmod a+x ${{env.PREFIX}}/bin/*
     - uses: actions/checkout@v7
       with:
         path: ${{env.SNAKEX16_SRCDIR}}
