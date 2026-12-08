@@ -23,9 +23,7 @@ with open(version_h, "wt") as f:
     versionString = f"Version {commit}"
     max_len = 28
     if len(versionString) > max_len:
-        print(len(versionString))
         versionString = f"{versionString[0:max_len - 3]}..."
-        print(len(versionString))
     f.write(f"#define VERSION_STRING \"{versionString}\"\n")
     f.write("""
 
