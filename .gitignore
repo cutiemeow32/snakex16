@@ -6,6 +6,7 @@ CONFIG.SNAKE
 *.BIN
 *.lbl
 dist/*.ZSM
+dist/LICENSE
 dist.zip
 gen/*
 /*.ZSM
