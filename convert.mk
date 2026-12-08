@@ -4,7 +4,7 @@ OUT_BPP4_RES_FILES = $(patsubst res/%.png,%.BIN,$(BPP4_RES_FILES)) $(patsubst re
 OUT_FONT_FILES = $(patsubst res/font/%.png,%.BIN,$(FONT_FILES))
 OUT_RES_FILES = $(OUT_BPP4_RES_FILES) $(OUT_FONT_FILES)
 $(OUT_RES_FILES):
-	./scripts/convert.py
+	@$(PYTHON) ./scripts/convert.py
 convert: $(OUT_RES_FILES)
 $(PROGRAM_US): convert
 $(PROGRAM_GB): convert

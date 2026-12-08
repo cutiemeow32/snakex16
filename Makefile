@@ -65,6 +65,10 @@ VICE_HOME :=
 # Options state file name. You should not need to change this, but for those
 # rare cases when you feel you really need to name it differently - here you are
 STATEFILE := Makefile.options
+
+# Specify python interpreter
+PYTHON := python3
+
 ###################################################################################
 ####  DO NOT EDIT BELOW THIS LINE, UNLESS YOU REALLY KNOW WHAT YOU ARE DOING!  ####
 ###################################################################################
@@ -273,10 +277,10 @@ gen/:
 	@mkdir -p $@
 
 $(GENDIR)/version.h: gen/
-	@./scripts/gen_version.py
+	@$(PYTHON) ./scripts/gen_version.py
 
 $(SRCDIR)/sintable.bin:
-	@./scripts/sin.py
+	@$(PYTHON) ./scripts/sin.py
 
 GENFILES += $(GENDIR)/version.h $(SRCDIR)/sintable.bin
 CFLAGS += -I$(GENDIR)
@@ -319,7 +323,7 @@ test_$1: $$(PROGRAM_$2)
 	x16emu -joy1 -fsroot . -debug -prg $$< -run
 else
 test_$1: $$(PROGRAM_$2)
-	x16emu -joy1 -fsroot . -debug $$(shell ./scripts/get_symbol_address.py $$<.lbl $$(BREAKPOINT)) -prg $$< -run
+	x16emu -joy1 -fsroot . -debug $$(shell $$(PYTHON) ./scripts/get_symbol_address.py $$<.lbl $$(BREAKPOINT)) -prg $$< -run
 endif
 box16_$1: $$(PROGRAM_$2)
 	box16 -hypercall_path . -sym $$(PROGRAM).lbl -run -prg $$<
