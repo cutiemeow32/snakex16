@@ -40,8 +40,8 @@ jobs:
           ${{ env.CC65_SRCDIR }}/wrk
           ${{ env.CC65_SRCDIR }}/cc65.zip
         key: ${{ runner.os }}-${{runner.arch}}-cc65-build-data
-    - name: Build CC65
-      run: make -j$(nproc) -C ${{ env.CC65_SRCDIR }}
+    - name: Build CC65 (No non-CX16 targets)
+      run: make -j$(nproc) -C ${{ env.CC65_SRCDIR }} TARGETS=cx16
     - name: Cache CC65 build data
       uses: actions/cache/save@v6
       with:
