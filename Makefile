@@ -315,7 +315,9 @@ $$(TARGETOBJDIR)/$1/%.o: %.asm | $$(TARGETOBJDIR)/$1 genfiles
 $$(TARGETOBJDIR)/$1/%.o: %.a65 | $$(TARGETOBJDIR)/$1 genfiles
 	cl65 -D$3 -t $$(CC65TARGET) -c --create-dep $$(@:.o=.d) $$(ASFLAGS) -o $$@ $$<
 
-$$(PROGRAM_$2): $$(CONFIG) $$(OBJECTS_$2) $$(LIBS) copy_files
+$2.LOC: $$(TARGETOBJDIR)/$1/lang.o
+
+$$(PROGRAM_$2): $$(CONFIG) $$(OBJECTS_$2) $$(LIBS) copy_files $2.LOC
 	cl65 -D$3 -t $$(CC65TARGET) $$(LDFLAGS) -o $$@ $$(patsubst %.cfg,-C %.cfg,$$(CONFIG)) $$(OBJECTS_$2) $$(LIBS)
 
 ifeq ($$(BREAKPOINT),)
