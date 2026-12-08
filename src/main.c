@@ -21,7 +21,7 @@
 #include <version.h>
 #define SNAKE_BANK 2
 #define BOARD_BANK 1
-#define SOUND_BANK 3
+#define SOUND_BANK 5
 uint8_t slider_track_id = 0;
 uint8_t slider_nub_pal[32];
 uint8_t slider_nub_len;
@@ -773,7 +773,7 @@ void slider(const char *text, uint8_t value, bool selected, const char *post_fmt
 	size_t slider_len = diff;
 	size_t i;
 	size_t menu_x = 20-(menu_width>>1);
-	uint32_t min_pos_x = menu_x + string_len - 1;
+	uint32_t min_pos_x = menu_x + string_len;
 	uint32_t max_pos_x;
 	size_t post_strlen;
 	post_strlen = snprintf(NULL, 0, post_fmt, value);
@@ -795,8 +795,15 @@ void slider(const char *text, uint8_t value, bool selected, const char *post_fmt
 	draw_raw_char(SLIDER_R, 0, 6);
 	printf(post_fmt, value);
 	draw_raw_char(MR_BORDER, 6, 0);
-	min_pos_x = (((min_pos_x << 3) - 4) * (255 - value)) >> 8;
+	min_pos_x = (((min_pos_x << 3) - 4 - (post_strlen & 1)) * (255 - value)) >> 8;
 	max_pos_x += (((max_pos_x << 3) - 8) * value) >> 8;
+	min_pos_x -= 6;
+	max_pos_x -= 6;
+	if (post_strlen & 1)
+	{
+		min_pos_x += 2;
+		max_pos_x += 2;
+	}
 	slider_track(slider_track_id++, min_pos_x + max_pos_x, (menu_y << 3) - 1);
 }
 void fakesnake(uint16_t x, uint16_t y) {
@@ -926,6 +933,8 @@ void options() {
 	size_t menuidx = 0;
 	size_t x, y;
 	uint8_t *val;
+	static char colour_text[8];
+	memset(colour_text, 0, sizeof(colour_text));
 	enter_menu();
 	target_title_x = title_x_in_menu;
 	for (x = BORDER_X1; x <= BORDER_X2; x++)
@@ -937,10 +946,12 @@ void options() {
 		update_inputs();
 		actions = inputs_kbd_pressed();
 		draw_menu_title("Options", 28);
+		snprintf(colour_text, 8, "#%0x%0x%0x%0x%0x%0x", snake_color->r, snake_color->r, snake_color->g, snake_color->g, snake_color->b, snake_color->b);
 		draw_menu_item(snake_colour_text, false);
-		slider("R", (snake_color->r << 4) | snake_color->r, menuidx == 0, "$%02x");
-		slider("G", (snake_color->g << 4) | snake_color->g, menuidx == 1, "$%02x");
-		slider("B", (snake_color->b << 4) | snake_color->b, menuidx == 2, "$%02x");
+		draw_menu_item(colour_text, false);
+		slider("R", (snake_color->r << 4) | snake_color->r, menuidx == 0, "");
+		slider("G", (snake_color->g << 4) | snake_color->g, menuidx == 1, "");
+		slider("B", (snake_color->b << 4) | snake_color->b, menuidx == 2, "");
 		draw_menu_item(next_language_text, menuidx == 3);
 		draw_menu_item("Volume Mixer", menuidx == 4);
 		draw_menu_item("Back", menuidx == 5);
@@ -1268,8 +1279,6 @@ void ingame() {
 }
 int main(int argc, char **argv) {
 	int mode = 0;
-	uint8_t menuidx = 0;
-	size_t i = 0;
 	mode = videomode(0x80);
 	update_composite();
 	high_score = 0;

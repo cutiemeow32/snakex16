@@ -6,3 +6,5 @@ OUT_RES_FILES = $(OUT_BPP4_RES_FILES) $(OUT_FONT_FILES)
 $(OUT_RES_FILES):
 	./scripts/convert.py
 convert: $(OUT_RES_FILES)
+$(PROGRAM_US): convert
+$(PROGRAM_GB): convert

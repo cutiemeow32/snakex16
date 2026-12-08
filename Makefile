@@ -46,10 +46,6 @@ SRCDIR :=
 # Default: obj
 OBJDIR :=
 
-# Command used to run the emulator.
-# Default: depending on target platform. For default (c64) target: x64 -kernal kernal -VICIIdsize -autoload
-EMUCMD :=
-
 # Optional commands used before starting the emulation process, and after finishing it.
 # Default: none
 # Examples
@@ -78,7 +74,7 @@ STATEFILE := Makefile.options
 ### Predefined compiler, assembler and linker flags, used with abstract options ###
 ### valid for 2.14.x. Consult the documentation of your cc65 version before use ###
 ###################################################################################
-
+ALL_OBJECTS := 
 # Compiler flags used to tell the compiler to optimise for SPEED
 define _optspeed_
   CFLAGS += -Oris
@@ -93,25 +89,25 @@ endef
 define _listing_
   CFLAGS += --listing $$(@:.o=.lst)
   ASFLAGS += --listing $$(@:.o=.lst)
-  REMOVES += $(addsuffix .lst,$(basename $(OBJECTS)))
+  REMOVES += $(addsuffix .lst,$(basename $(ALL_OBJECTS)))
 endef
 
 # Linker flags for generating map file
 define _mapfile_
   LDFLAGS += --mapfile $$@.map
-  REMOVES += $(PROGRAM).map
+  REMOVES += $(patsubst %,%.map,$(PROGRAMS))
 endef
 
 # Linker flags for generating VICE label file
 define _labelfile_
   LDFLAGS += -Ln $$@.lbl
-  REMOVES += $(PROGRAM).lbl
+  REMOVES += $(patsubst %,%.lbl,$(PROGRAMS))
 endef
 
 # Linker flags for generating a debug file
 define _debugfile_
   LDFLAGS += -Wl --dbgfile,$$@.dbg
-  REMOVES += $(PROGRAM).dbg
+  REMOVES += $(patsubst %,%.dbg,$(PROGRAMS))
 endef
 
 ###############################################################################
@@ -121,7 +117,7 @@ endef
 # Presume the C64 target like the cl65 compile & link utility does.
 # Set TARGETS to override.
 ifeq ($(TARGETS),)
-  TARGETS := c64
+  TARGETS := cx16
 endif
 
 # Presume we're in a project directory so name the program like the current
@@ -143,27 +139,6 @@ ifeq ($(OBJDIR),)
 endif
 TARGETOBJDIR := $(OBJDIR)/$(TARGETS)
 
-# Default emulator commands and options for particular targets.
-# Set EMUCMD to override.
-c64_EMUCMD := $(VICE_HOME)x64 -kernal kernal -VICIIdsize -autoload
-c128_EMUCMD := $(VICE_HOME)x128 -kernal kernal -VICIIdsize -autoload
-vic20_EMUCMD := $(VICE_HOME)xvic -kernal kernal -VICdsize -autoload
-pet_EMUCMD := $(VICE_HOME)xpet -Crtcdsize -autoload
-plus4_EMUCMD := $(VICE_HOME)xplus4 -TEDdsize -autoload
-# So far there is no x16 emulator in VICE (why??) so we have to use xplus4 with -memsize option
-c16_EMUCMD := $(VICE_HOME)xplus4 -ramsize 16 -TEDdsize -autoload
-cbm510_EMUCMD := $(VICE_HOME)xcbm2 -model 510 -VICIIdsize -autoload
-cbm610_EMUCMD := $(VICE_HOME)xcbm2 -model 610 -Crtcdsize -autoload
-atari_EMUCMD := atari800 -windowed -xl -pal -nopatchall -run
-cx16_EMUCMD := x16emu -joy1 -fsroot . -debug -run -prg
-box16_EMUCMD := box16 -hypercall_path . -sym $(PROGRAM).cx16.lbl -run -prg
-emu_prog     :=
-ifeq ($(emu_prog),box16)
-	cx16_EMUCMD = $(box16_EMUCMD)
-endif
-ifeq ($(EMUCMD),)
-  EMUCMD = $($(CC65TARGET)_EMUCMD)
-endif
 
 ###############################################################################
 ### The magic begins                                                        ###
@@ -205,10 +180,6 @@ TARGETLIST := $(subst $(COMMA),$(SPACE),$(TARGETS))
 
 ifeq ($(words $(TARGETLIST)),1)
 
-# Set PROGRAM to something like 'myprog.c64'.
-override PROGRAM_US := $(PROGRAM_US).PRG
-override PROGRAM_GB := $(PROGRAM_GB).PRG
-
 # Set SOURCES to something like 'src/foo.c src/bar.s'.
 # Use of assembler files with names ending differently than .s is deprecated!
 SOURCES := $(wildcard $(SRCDIR)/*.c)
@@ -223,13 +194,6 @@ SOURCES += $(wildcard $(SRCDIR)/$(TARGETLIST)/*.s)
 SOURCES += $(wildcard $(SRCDIR)/$(TARGETLIST)/*.asm)
 SOURCES += $(wildcard $(SRCDIR)/$(TARGETLIST)/*.a65)
 
-# Set OBJECTS to something like 'obj/c64/foo.o obj/c64/bar.o'.
-OBJECTS_US := $(addsuffix .o,$(basename $(addprefix $(TARGETOBJDIR)/us/,$(notdir $(SOURCES)))))
-OBJECTS_GB := $(addsuffix .o,$(basename $(addprefix $(TARGETOBJDIR)/gb/,$(notdir $(SOURCES)))))
-
-# Set DEPENDS to something like 'obj/c64/foo.d obj/c64/bar.d'.
-DEPENDS_US := $(OBJECTS_US:.o=.d)
-DEPENDS_GB := $(OBJECTS_GB:.o=.d)
 
 # Add to LIBS something like 'src/foo.lib src/c64/bar.lib'.
 LIBS += $(wildcard $(SRCDIR)/*.lib)
@@ -248,7 +212,11 @@ endif
 .SUFFIXES:
 .PHONY: all test clean zap love
 
-all: $(PROGRAM_US) $(PROGRAM_GB)
+ifeq ($(REGION),)
+all: $(PROGRAMS)
+else
+all: all_$(REGION)
+endif
 
 -include $(DEPENDS)
 -include $(STATEFILE)
@@ -286,38 +254,12 @@ $(foreach o,$(subst $(COMMA),$(SPACE),$(OPTIONS)),$(eval $(_$o_)))
 CC65TARGET := $(firstword $(subst .,$(SPACE),$(TARGETLIST)))
 
 # The remaining targets.
-$(TARGETOBJDIR)/us $(TARGETOBJDIR)/gb:
-	$(call MKDIR,$@)
 $(CONFIG):
 
 vpath %.c $(SRCDIR)/$(TARGETLIST) $(SRCDIR)
-
-$(TARGETOBJDIR)/us/%.o: %.c | $(TARGETOBJDIR)/us genfiles
-	cl65 -DAMERICAN -t $(CC65TARGET) -c --create-dep $(@:.o=.d) $(CFLAGS) -o $@ $<
-$(TARGETOBJDIR)/gb/%.o: %.c | $(TARGETOBJDIR)/gb genfiles
-	cl65 -DBRITISH -t $(CC65TARGET) -c --create-dep $(@:.o=.d) $(CFLAGS) -o $@ $<
-
 vpath %.s $(SRCDIR)/$(TARGETLIST) $(SRCDIR)
-
-$(TARGETOBJDIR)/us/%.o: %.s | $(TARGETOBJDIR)/us genfiles
-	cl65 -DAMERICAN -t $(CC65TARGET) -c --create-dep $(@:.o=.d) $(ASFLAGS) -o $@ $<
-$(TARGETOBJDIR)/gb/%.o: %.s | $(TARGETOBJDIR)/gb genfiles
-	cl65 -DBRITISH -t $(CC65TARGET) -c --create-dep $(@:.o=.d) $(ASFLAGS) -o $@ $<
-
 vpath %.asm $(SRCDIR)/$(TARGETLIST) $(SRCDIR)
-
-$(TARGETOBJDIR)/us/%.o: %.asm | $(TARGETOBJDIR)/us genfiles
-	cl65 -DAMERICAN -t $(CC65TARGET) -c --create-dep $(@:.o=.d) $(ASFLAGS) -o $@ $<
-$(TARGETOBJDIR)/gb/%.o: %.asm | $(TARGETOBJDIR)/gb genfiles
-	cl65 -DBRITISH -t $(CC65TARGET) -c --create-dep $(@:.o=.d) $(ASFLAGS) -o $@ $<
-
 vpath %.a65 $(SRCDIR)/$(TARGETLIST) $(SRCDIR)
-
-$(TARGETOBJDIR)/us/%.o: %.a65 | $(TARGETOBJDIR)/us genfiles
-	cl65 -DAMERICAN -t $(CC65TARGET) -c --create-dep $(@:.o=.d) $(ASFLAGS) -o $@ $<
-$(TARGETOBJDIR)/gb/%.o: %.a65 | $(TARGETOBJDIR)/gb genfiles
-	cl65 -DBRITISH -t $(CC65TARGET) -c --create-dep $(@:.o=.d) $(ASFLAGS) -o $@ $<
-
 vpath %.png $(SRCDIR)/$(TARGETLIST) $(SRCDIR)
 ZSM_FILES = $(wildcard res/*.ZSM)
 ZSM_DEST_FILES = $(patsubst res/%,%,$(ZSM_FILES))
@@ -340,31 +282,61 @@ GENFILES += $(GENDIR)/version.h $(SRCDIR)/sintable.bin
 CFLAGS += -I$(GENDIR)
 genfiles: gen/ $(GENFILES)
 .PHONY: genfiles $(GENFILES)
+ALL_DEPENDS :=
+ALL_OBJECTS := 
+ALL_TESTS :=
+define regional_variant
+# Set PROGRAM_<variant> to something like 'myprog.prg'.
+override PROGRAM_$2 := $$(PROGRAM_$2).PRG
+all_$1: $$(PROGRAM_$2)
+PROGRAMS += $$(PROGRAM_$2)
+# Set OBJECTS to something like 'obj/c64/us/foo.o obj/c64/gb/bar.o'.
+OBJECTS_$2 := $$(addsuffix .o,$$(basename $$(addprefix $$(TARGETOBJDIR)/$1/,$$(notdir $$(SOURCES)))))
+ALL_OBJECTS += $$(OBJECTS_$2)
+# Set DEPENDS to something like 'obj/c64/us/foo.d obj/c64/gb/bar.d'.
+DEPENDS_$2 := $$(OBJECTS_$2:.o=.d)
+$$(TARGETOBJDIR)/$1:
+	$$(call MKDIR,$$@)
+$$(TARGETOBJDIR)/$1/%.o: %.c | $$(TARGETOBJDIR)/$1 genfiles
+	cl65 -D$3 -t $$(CC65TARGET) -c --create-dep $$(@:.o=.d) $$(CFLAGS) -o $$@ $$<
 
-$(PROGRAM_US): $(CONFIG) $(OBJECTS_US) $(LIBS) copy_files
-	cl65 -DAMERICAN -t $(CC65TARGET) $(LDFLAGS) -o $@ $(patsubst %.cfg,-C %.cfg,$(CONFIG)) $(OBJECTS_US) $(LIBS)
+$$(TARGETOBJDIR)/$1/%.o: %.s | $$(TARGETOBJDIR)/$1 genfiles
+	cl65 -D$3 -t $$(CC65TARGET) -c --create-dep $$(@:.o=.d) $$(ASFLAGS) -o $$@ $$<
 
-$(PROGRAM_GB): $(CONFIG) $(OBJECTS_GB) $(LIBS) copy_files
-	cl65 -DBRITISH -t $(CC65TARGET) $(LDFLAGS) -o $@ $(patsubst %.cfg,-C %.cfg,$(CONFIG)) $(OBJECTS_GB) $(LIBS)
+$$(TARGETOBJDIR)/$1/%.o: %.asm | $$(TARGETOBJDIR)/$1 genfiles
+	cl65 -D$3 -t $$(CC65TARGET) -c --create-dep $$(@:.o=.d) $$(ASFLAGS) -o $$@ $$<
 
-test_us: $(PROGRAM_US)
-	$(PREEMUCMD)
-	$(EMUCMD) $<
-	$(POSTEMUCMD)
-test_gb: $(PROGRAM_GB)
-	$(PREEMUCMD)
-	$(EMUCMD) $<
-	$(POSTEMUCMD)
+$$(TARGETOBJDIR)/$1/%.o: %.a65 | $$(TARGETOBJDIR)/$1 genfiles
+	cl65 -D$3 -t $$(CC65TARGET) -c --create-dep $$(@:.o=.d) $$(ASFLAGS) -o $$@ $$<
+
+$$(PROGRAM_$2): $$(CONFIG) $$(OBJECTS_$2) $$(LIBS) copy_files
+	cl65 -D$3 -t $$(CC65TARGET) $$(LDFLAGS) -o $$@ $$(patsubst %.cfg,-C %.cfg,$$(CONFIG)) $$(OBJECTS_$2) $$(LIBS)
+
+ifeq ($$(BREAKPOINT),)
+test_$1: $$(PROGRAM_$2)
+	x16emu -joy1 -fsroot . -debug -prg $$< -run
+else
+test_$1: $$(PROGRAM_$2)
+	x16emu -joy1 -fsroot . -debug $$(shell ./scripts/get_symbol_address.py $$<.lbl $$(BREAKPOINT)) -prg $$< -run
+endif
+box16_$1: $$(PROGRAM_$2)
+	box16 -hypercall_path . -sym $$(PROGRAM).lbl -run -prg $$<
+endef
+$(eval $(call regional_variant,us,US,AMERICAN))
+$(eval $(call regional_variant,gb,GB,BRITISH))
+ifeq ($(REGION),)
 test: test_gb
+box16: box16_gb
+else
+test: test_$(REGION)
+box16: box16_$(REGION)
+endif
 
 clean:
-	$(call RMFILES,$(OBJECTS_US))
-	$(call RMFILES,$(DEPENDS_US))
-	$(call RMFILES,$(OBJECTS_GB))
-	$(call RMFILES,$(DEPENDS_GB))
+	$(call RMFILES,$(ALL_OBJECTS))
+	$(call RMFILES,$(ALL_DEPENDS))
 	$(call RMFILES,$(REMOVES))
-	$(call RMFILES,$(PROGRAM_US))
-	$(call RMFILES,$(PROGRAM_GB))
+	$(call RMFILES,$(PROGRAMS))
 	$(call RMFILES,$(GENFILES))
 	$(call RMFILES,$(ZSM_DEST_FILES))
 	$(call RMFILES,$(wildcard dump-*.bin))

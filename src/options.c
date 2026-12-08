@@ -9,7 +9,8 @@
 #include "lang.h"
 #define CONFIG_VERSION 1
 MenuColors *menu_colors;
-PaletteEntry *snake_color;
+PaletteEntry _snake_colour;
+PaletteEntry *snake_color = &_snake_colour;
 uint8_t music_atten;
 uint8_t sfx_atten;
 #ifdef BRITISH
@@ -21,7 +22,6 @@ bool british = BRITISH_DEFAULT;
 
 void init_snake_color()
 {
-	snake_color = (PaletteEntry*)malloc(sizeof(PaletteEntry));
 	snake_color->r = 0x04;
 	snake_color->g = 0x0F;
 	snake_color->b = 0x04;

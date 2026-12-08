@@ -12,11 +12,13 @@ void load_sprites() {
 	size_t j = 0;
 	size_t j2 = 0;
 	uint8_t k = 0;
-	size_t len;
+	uint8_t bank;
+	bank = RAM_BANK;
 	cbm_open(2, 8, 2, "title.bin");
 	cbm_k_chkin(2);
-	RAM_BANK = 5;
-	while ((read = cx16_k_macptr(0, true, BANK_RAM+filesize)) != 0) {
+	RAM_BANK = 3;
+	while ((read = cx16_k_macptr(0, true, BANK_RAM + filesize)) != 0)
+	{
 		filesize += read;
 	}
 	tilecount = filesize >> 6;
@@ -33,6 +35,7 @@ void load_sprites() {
 			VERA.data0 = BANK_RAM[j2+k];
 		}
 	}
+	cbm_k_clrch();
 	cbm_close(2);
 	cbm_open(2, 8, 2, "focus.bin");
 	cbm_k_chkin(2);
@@ -46,6 +49,7 @@ void load_sprites() {
 	for (k = 0; k < 32; k++) {
 		VERA.data0 = BANK_RAM[j+k];
 	}
+	cbm_k_clrch();
 	cbm_close(2);
 	cbm_open(2, 8, 2, "slidernub.bin");
 	cbm_k_chkin(2);
@@ -64,6 +68,7 @@ void load_sprites() {
 	}
 	cbm_k_clrch();
 	cbm_close(2);
+	RAM_BANK = bank;
 }
 void setup_title() {
 	uint16_t addr;

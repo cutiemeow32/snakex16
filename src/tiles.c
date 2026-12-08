@@ -31,9 +31,13 @@ void upload_tiles(Tiles **output, const char *filename_stem) {
 	size_t stem_len;
 	size_t read_bytes;
 	size_t full_read_bytes;
+	uint8_t bank;
+	bank = RAM_BANK;
+	RAM_BANK = 5;
 	stem_len = strlen(filename_stem);
-	tile_fname = (char*)malloc(stem_len + 5);
-	pal_fname = (char*)malloc(stem_len + 9);
+	tile_fname = BANK_RAM;
+	pal_fname = BANK_RAM + stem_len + 6;
+	memset(BANK_RAM, 0, (stem_len << 1) + 6 + 10);
 	memcpy(tile_fname, filename_stem, stem_len + 1);
 	memcpy(pal_fname, filename_stem, stem_len + 1);
 	strncat(tile_fname, ".bin", stem_len + 5);
@@ -54,12 +58,11 @@ void upload_tiles(Tiles **output, const char *filename_stem) {
 	cur_tile_start += (*output)->len;
 	cbm_k_clrch();
 	cbm_close(2);
-	free(tile_fname);
 	(*output)->pal_offset = ++pal_offset;
 	cbm_open(2, 8, 2, pal_fname);
 	cbm_k_chkin(2);
 	(*output)->pal_len = cx16_k_macptr(32, true, &(*output)->pal) >> 1;
 	cbm_k_clrch();
 	cbm_close(2);
-	free(pal_fname);
+	RAM_BANK = bank;
 }
