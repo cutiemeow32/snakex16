@@ -11,6 +11,6 @@ with open(outfile, "wb+") as f:
 		tmp = 0
 		for j in range(2):
 			tmp <<= 4
-			tmp |= int(((math.sin((i / 255) * math.pi * 2) + 1) / 2) * 16) 
+			tmp |= int(((math.sin(((i+j) / 255) * math.pi * 2) + 1) / 2) * 16) 
 		byte.append(tmp)
 		f.write(byte)
