@@ -21,7 +21,7 @@
 #include <version.h>
 #define SNAKE_BANK 2
 #define BOARD_BANK 1
-#define SOUND_BANK 5
+#define SOUND_BANK 3
 uint8_t slider_track_id = 0;
 uint8_t slider_nub_pal[32];
 uint8_t slider_nub_len;
@@ -756,6 +756,10 @@ void credits()
 		draw_menu_item("Music by Crisps", false);
 		draw_menu_separator();
 		draw_menu_item(version_string, false);
+		draw_menu_separator();
+		draw_menu_item(zsmkit_version_string, false);
+		draw_menu_item("by MooingLemur", false);
+		draw_menu_item("and contributors", false);
 		draw_menu_separator();
 		draw_menu_item("Quit", true);
 		end_menu();

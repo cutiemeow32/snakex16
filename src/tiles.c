@@ -33,7 +33,7 @@ void upload_tiles(Tiles **output, const char *filename_stem) {
 	size_t full_read_bytes;
 	uint8_t bank;
 	bank = RAM_BANK;
-	RAM_BANK = 5;
+	RAM_BANK = 4;
 	stem_len = strlen(filename_stem);
 	tile_fname = BANK_RAM;
 	pal_fname = BANK_RAM + stem_len + 6;

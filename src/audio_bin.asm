@@ -4,7 +4,7 @@
 .export _menu_move_zsm
 .export _menu_select_zsm
 .export _fail_move_zsm
-.segment "DATA"
+.segment "SFX"
 fail_move_zsm:
 	.incbin "fail_move.zsm"
 apple_zsm:
@@ -17,6 +17,7 @@ menu_move_zsm:
 	.incbin "menu_move.zsm"
 menu_select_zsm:
 	.incbin "menu_select.zsm"
+.segment "DATA"
 _apple_zsm:
 	.word apple_zsm
 _poison_zsm:

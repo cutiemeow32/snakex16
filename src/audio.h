@@ -3,7 +3,11 @@
 #include <time.h>
 #include <stdbool.h>
 #include <stdint.h>
-typedef enum {
+extern uint8_t zsmkit_major_version;
+extern uint8_t zsmkit_minor_version;
+extern char zsmkit_version_string[64];
+typedef enum
+{
 	AudioChannelMusic = 0,
 	AudioChannelSfx = 1,
 	AudioChannelMenu = 2

@@ -272,6 +272,12 @@ vpath %.a65 $(SRCDIR)/$(TARGETLIST) $(SRCDIR)
 vpath %.png $(SRCDIR)/$(TARGETLIST) $(SRCDIR)
 ZSM_FILES = $(wildcard res/*.ZSM)
 ZSM_DEST_FILES = $(patsubst res/%,%,$(ZSM_FILES))
+ZSMKIT.BIN: zsmkit/lib/zsmkit-a000.bin
+	cp $< $@
+zsmkit/lib/zsmkit-a000.bin:
+	@git submodule update --init zsmkit
+	@mkdir -p zsmkit/lib
+	@make -C zsmkit 
 %.ZSM: res/%.ZSM
 	cp $< $@
 copy_files: $(ZSM_DEST_FILES)
@@ -290,7 +296,7 @@ $(SRCDIR)/sintable.bin:
 
 GENFILES += $(GENDIR)/version.h $(GENDIR)/version.c $(SRCDIR)/sintable.bin
 CFLAGS += -I$(GENDIR)
-genfiles: gen/ $(GENFILES)
+genfiles: gen/ $(GENFILES) ZSMKIT.BIN
 .PHONY: genfiles $(GENFILES)
 ALL_DEPENDS :=
 ALL_OBJECTS := 

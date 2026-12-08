@@ -16,7 +16,7 @@ void load_sprites() {
 	bank = RAM_BANK;
 	cbm_open(2, 8, 2, "title.bin");
 	cbm_k_chkin(2);
-	RAM_BANK = 3;
+	RAM_BANK = 4;
 	while ((read = cx16_k_macptr(0, true, BANK_RAM + filesize)) != 0)
 	{
 		filesize += read;
