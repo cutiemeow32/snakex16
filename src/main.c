@@ -53,12 +53,17 @@ struct SnakeData;
 uint8_t l0_palette[32];
 uint8_t l1_palette[32];
 uint32_t score;
-uint32_t high_score;
+union {
+   uint32_t num;
+   uint8_t arr[4];
+} high_score;
 typedef struct SnakeData {
 	uint16_t x;
 	uint16_t y;
 	size_t i;
 } SnakeData;
+void do_save();
+void do_load();
 void upload_vera_blob(bool bank, uint16_t address, const char *filename) {
 	cbm_open(2, 8, 2, filename);
 	cbm_k_chkin(2);
@@ -534,7 +539,7 @@ void draw_game_text() {
 	if (composite) gotox(3);
 	printf("High:\n");
 	if (composite) gotox(3);
-	printf("%10lu\n", high_score);
+	printf("%10lu\n", high_score.num);
 }
 void redraw_game() {
 	uint16_t x, y;
@@ -1262,8 +1267,8 @@ void ingame() {
 				if (score < snake_length - 2) {
 					score = UINT32_MAX;
 				}
-				if (score > high_score) {
-					high_score = score;
+				if (score > high_score.num) {
+					high_score.num = score;
 				}
 			}
 			if (done || restarted) {
@@ -1281,15 +1286,30 @@ void ingame() {
 		update_time();
 		draw_game_text();
 	}
+    do_save();
+}
+void do_load() {
+    cbm_open(2, 8, 2, "save.bin,p,r");
+	cbm_read(2, &high_score.arr[0], 4);
+    cbm_close(2);
+}
+void do_save() {
+    uint8_t *high_score_ptr = &high_score.arr[0];
+    uint8_t i = 0;
+    cbm_open(2, 8, 2, "@:save.bin,p,w");
+	cbm_k_ckout(2);
+	cbm_k_chrout(*(high_score_ptr++));
+	cbm_k_chrout(*(high_score_ptr++));
+	cbm_k_chrout(*(high_score_ptr++));
+	cbm_k_chrout(*(high_score_ptr));
+	cbm_k_clrch();
+	cbm_close(2);
 }
 int main(int argc, char **argv) {
 	int mode = 0;
 	mode = videomode(0x80);
 	update_composite();
-	high_score = 0;
-	cbm_open(2, 8, 2, "save.bin,p,r");
-	cbm_read(2, &high_score, 4);
-	cbm_close(2);
+	high_score.num = 0;
 	textcolor(4);
 	bgcolor(0);
 	init_layer0();
@@ -1318,6 +1338,7 @@ int main(int argc, char **argv) {
 	init_config();
 	load_config();
 	loadlang(british);
+    do_load();
 	done = false;
 	restarted = false;
 	while (1) {
@@ -1336,15 +1357,7 @@ int main(int argc, char **argv) {
 	stop_sfx();
 	audio_update(0);
 	videomode(mode);
-	cbm_open(2, 8, 2, "@:save.bin,p,w");
-	cbm_k_ckout(2);
-	cbm_k_chrout(high_score & 0xFF);
-	cbm_k_chrout((high_score >> 8) & 0xFF);
-	cbm_k_chrout((high_score >> 16) & 0xFF);
-	cbm_k_chrout((high_score >> 24) & 0xFF);
-	cbm_k_clrch();
-	cbm_close(2);
-	save_config();
+		save_config();
 	reboot();
 	return 0;
 }
