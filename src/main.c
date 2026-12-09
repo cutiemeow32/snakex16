@@ -1403,8 +1403,8 @@ int main(int argc, char **argv) {
 	l0_brightness = 255;
 	animate_l1_palette(0);
 	animate_l0_palette(255);
-	set_vsync_isr();
 	audio_init();
+	set_vsync_isr();
 	reset();
 	set_palette_entry(0, 0xF, 0xF, 0xF);
 	draw_snake();
