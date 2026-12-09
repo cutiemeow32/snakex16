@@ -484,7 +484,7 @@ bool move_snake(Direction dir) {
 	cell = get_cell(data->x, data->y);
 	RAM_BANK = SNAKE_BANK;
 	if (cell == CellSnake) {
-		if (data->x != snake_tail->x && data->y != snake_tail->y) {
+		if (data->x != snake_tail->x || data->y != snake_tail->y) {
 			return false;
 		}
 	} else if (cell == CellBorder)
