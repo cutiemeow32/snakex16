@@ -587,6 +587,16 @@ void set_palette_entry(uint8_t idx, uint8_t r, uint8_t g, uint8_t b) {
 }
 static size_t menu_y = 0;
 static size_t menu_width = 10;
+void skip_menu_item(const char *text, bool selected)
+{
+	size_t string_len = strlen(text);
+	size_t diff = (menu_width - string_len) - 2;
+	size_t string_start = diff >> 1;
+	uint16_t x = 20 - (menu_width >> 1);
+	menu_y++;
+	if (selected)
+		set_focus((x + string_start) << 3, menu_y << 3);
+}
 void draw_menu_item(const char *text, bool selected) {
 	size_t string_len = strlen(text);
 	size_t diff = (menu_width - string_len) - 2;
@@ -626,6 +636,10 @@ void draw_menu_separator() {
 	textcolor(6);
 	bgcolor(0);
 	draw_raw_char(MR_BORDER, 6, 0);
+}
+void skip_menu_title() {
+	menu_y = 6 + (composite ? 1 : 0) + 2;
+	slider_track_id = 0;
 }
 void draw_menu_title(const char *text, size_t len) {
 	size_t string_len;
@@ -746,23 +760,23 @@ void credits()
 	if (version_text_width > menu_width) {
 		menu_width = version_text_width;
 	}
+	draw_menu_title("Credits and Version", menu_width);
+	draw_menu_item("Game by Cutiemeow32", false);
+	draw_menu_item("Music by Crisps", false);
+	draw_menu_separator();
+	draw_menu_item(version_string, false);
+	draw_menu_separator();
+	draw_menu_item(zsmkit_version_string, false);
+	draw_menu_item("by MooingLemur", false);
+	draw_menu_item("and contributors", false);
+	draw_menu_separator();
+	draw_menu_item("Quit", true);
+	end_menu();
 	while (1)
 	{
 		move_title();
 		update_inputs();
 		actions = inputs_kbd_pressed();
-		draw_menu_title("Credits and Version", menu_width);
-		draw_menu_item("Game by Cutiemeow32", false);
-		draw_menu_item("Music by Crisps", false);
-		draw_menu_separator();
-		draw_menu_item(version_string, false);
-		draw_menu_separator();
-		draw_menu_item(zsmkit_version_string, false);
-		draw_menu_item("by MooingLemur", false);
-		draw_menu_item("and contributors", false);
-		draw_menu_separator();
-		draw_menu_item("Quit", true);
-		end_menu();
 		if (actions & (Down|Up)) {
 			play_fail_move();
 		}
@@ -878,15 +892,20 @@ void volume_options() {
 	enter_menu();
 	target_title_x = title_x_in_menu;
 	clear_slider_tracks();
-	while (1) {
+	draw_menu_title("Volume Mixer", 35);
+	slider("Music", music_atten, true, "$%02x/$ff");
+	slider("SFX", sfx_atten, false, "$%02x/$ff");
+	draw_menu_item("Back", menuidx == 2);
+	end_menu();
+	while (1)
+	{
 		move_title();
 		update_inputs();
 		actions = inputs_kbd_pressed();
-		draw_menu_title("Volume Mixer", 35);
+		skip_menu_title();
 		slider("Music", music_atten, menuidx == 0, "$%02x/$ff");
 		slider("SFX", sfx_atten, menuidx == 1, "$%02x/$ff");
-		draw_menu_item("Back", menuidx == 2);
-		end_menu();
+		skip_menu_item("Back", menuidx == 2);
 		val = NULL;
 		switch (menuidx) {
 			case 0: val = &music_atten; break;
@@ -937,12 +956,27 @@ void volume_options() {
 	}
 	exit_menu();
 }
-void options() {
+static char colour_text[8];
+void begin_options(size_t menuidx)
+{
+	snprintf(colour_text, 8, "#%0x%0x%0x%0x%0x%0x", snake_color->r, snake_color->r, snake_color->g, snake_color->g, snake_color->b, snake_color->b);
+	draw_menu_title("Options", 28);
+	draw_menu_item(snake_colour_text, false);
+	draw_menu_item(colour_text, false);
+	slider("R", (snake_color->r << 4) | snake_color->r, menuidx == 0, "");
+	slider("G", (snake_color->g << 4) | snake_color->g, menuidx == 1, "");
+	slider("B", (snake_color->b << 4) | snake_color->b, menuidx == 2, "");
+	draw_menu_item(next_language_text, menuidx == 3);
+	draw_menu_item("Volume Mixer", menuidx == 4);
+	draw_menu_item("Back", menuidx == 5);
+	end_menu();
+}
+void options()
+{
 	InputAction actions = 0;
 	size_t menuidx = 0;
 	size_t x, y;
 	uint8_t *val;
-	static char colour_text[8];
 	memset(colour_text, 0, sizeof(colour_text));
 	enter_menu();
 	target_title_x = title_x_in_menu;
@@ -950,21 +984,22 @@ void options() {
 	for (y = BORDER_Y1; y <= BORDER_Y2; y++) {
 		draw_cell(x, y, 0, 0, false, false);
 	}
-	while (1) {
+	begin_options(menuidx);
+	
+	while (1)
+	{
 		move_title();
 		update_inputs();
 		actions = inputs_kbd_pressed();
-		draw_menu_title("Options", 28);
-		snprintf(colour_text, 8, "#%0x%0x%0x%0x%0x%0x", snake_color->r, snake_color->r, snake_color->g, snake_color->g, snake_color->b, snake_color->b);
-		draw_menu_item(snake_colour_text, false);
+		skip_menu_title();
+		snprintf(colour_text, 8, "#%0x%0x%0x%0x%0x%0x", snake_color->r, snake_color->r, snake_color->g, snake_color->g, snake_color->b, snake_color->b);		skip_menu_item(snake_colour_text, false);
 		draw_menu_item(colour_text, false);
 		slider("R", (snake_color->r << 4) | snake_color->r, menuidx == 0, "");
 		slider("G", (snake_color->g << 4) | snake_color->g, menuidx == 1, "");
 		slider("B", (snake_color->b << 4) | snake_color->b, menuidx == 2, "");
-		draw_menu_item(next_language_text, menuidx == 3);
-		draw_menu_item("Volume Mixer", menuidx == 4);
-		draw_menu_item("Back", menuidx == 5);
-		end_menu();
+		skip_menu_item(next_language_text, menuidx == 3);
+		skip_menu_item("Volume Mixer", menuidx == 4);
+		skip_menu_item("Back", menuidx == 5);
 		l0_tgt_brightness = menuidx < 3 ? 0 : 255;
 		update_snake_color();
 		fakesnake(19, menu_y+4);
@@ -1000,12 +1035,14 @@ void options() {
 				case 3:
 					british = !british;
 					loadlang(british);
+					begin_options(menuidx);
 					break;
 				case 4:
 					l0_tgt_brightness = 255;
 					play_menu_select();
 					volume_options();
 					enter_menu();
+					begin_options(menuidx);
 					break;
 				case 5:
 					play_menu_select();
@@ -1020,6 +1057,14 @@ void options() {
 options_end:
 	save_config();
 	exit_menu();
+}
+void begin_main_menu(size_t menuidx) {
+	draw_menu_title("Main Menu", 21);
+	draw_menu_item("Start", menuidx == 0);
+	draw_menu_item("Options", menuidx == 1);
+	draw_menu_item("Credits and Version", menuidx == 2);
+	draw_menu_item("Quit", menuidx == 3);
+	end_menu();
 }
 void main_menu() {
 	InputAction actions = 0;
@@ -1041,16 +1086,17 @@ void main_menu() {
 	}
 	play_eat_apple();
 	target_title_x = title_x_in_menu;
-	while (1) {
+	begin_main_menu(menuidx);
+	while (1)
+	{
 		move_title();
 		update_inputs();
 		actions = inputs_kbd_pressed();
-		draw_menu_title("Main Menu", 21);
-		draw_menu_item("Start", menuidx == 0);
-		draw_menu_item("Options", menuidx == 1);
-		draw_menu_item("Credits and Version", menuidx == 2);
-		draw_menu_item("Quit", menuidx == 3);
-		end_menu();
+		skip_menu_title();
+		skip_menu_item("Start", menuidx == 0);
+		skip_menu_item("Options", menuidx == 1);
+		skip_menu_item("Credits and Version", menuidx == 2);
+		skip_menu_item("Quit", menuidx == 3);
 		update_menu_idx(actions, 3, &menuidx);
 		if (actions & Start) {
 			init_time(); // For some reason the menu select bugs out if I don't do this.
@@ -1079,10 +1125,12 @@ void main_menu() {
 				case 1:
 					options();
 					enter_menu();
+					begin_main_menu(menuidx);
 					break;
 				case 2:
 					credits();
 					enter_menu();
+					begin_main_menu(menuidx);
 					break;
 				default:
 					done = true;
@@ -1094,23 +1142,36 @@ void main_menu() {
 	menu_end:
 	exit_menu();
 }
-void pausemenu() {
+void begin_pausemenu(size_t menuidx) {
+
+	draw_menu_title("Paused", 21);
+	draw_menu_item("Continue", menuidx == 0);
+	draw_menu_item("Options", menuidx == 1);
+	draw_menu_item("Retry!", menuidx == 2);
+	draw_menu_item("Credits and Version", menuidx == 3);
+	draw_menu_item("Quit", menuidx == 4);
+	end_menu();
+}
+void pausemenu()
+{
 	InputAction actions = 0;
 	size_t menuidx = 0;
 	play_menu_move();
 	enter_menu();
 	target_title_x = title_x_in_menu;
-	while (1) {
+	begin_pausemenu(menuidx);
+	
+	while (1)
+	{
 		move_title();
 		update_inputs();
 		actions = inputs_kbd_pressed();
-		draw_menu_title("Paused", 21);
-		draw_menu_item("Continue", menuidx == 0);
-		draw_menu_item("Options", menuidx == 1);
-		draw_menu_item("Retry!", menuidx == 2);
-        draw_menu_item("Credits and Version", menuidx == 3);
-		draw_menu_item("Quit", menuidx == 4);
-		end_menu();
+		skip_menu_title();
+		skip_menu_item("Continue", menuidx == 0);
+		skip_menu_item("Options", menuidx == 1);
+		skip_menu_item("Retry!", menuidx == 2);
+        skip_menu_item("Credits and Version", menuidx == 3);
+		skip_menu_item("Quit", menuidx == 4);
 
 		update_menu_idx(actions, 4, &menuidx);
 		if (actions & Start) {
@@ -1136,6 +1197,7 @@ void pausemenu() {
 				case 1:
 					options();
 					enter_menu();
+					begin_pausemenu(menuidx);
 					update_snake_color();
 					break;
 				case 2:
@@ -1144,8 +1206,9 @@ void pausemenu() {
 					goto pausemenu_end;
                 case 3:
                     credits();
-                    enter_menu();
-                    break;
+					enter_menu();
+					begin_pausemenu(menuidx);
+					break;
 				default:
 					done = true;
 					goto pausemenu_end;
@@ -1157,21 +1220,29 @@ void pausemenu() {
 pausemenu_end:
 	exit_menu();
 }
-void gameover() {
+void begin_gameover(size_t menuidx)
+{
+	draw_menu_title("You lose", 10);
+	draw_menu_item("Retry!", menuidx == 0);
+	draw_menu_item("Quit", menuidx == 1);
+	end_menu();
+}
+void gameover()
+{
 	size_t menuidx = 0;
 	InputAction actions = 0;
 	play_game_over();
 	enter_menu();
+	begin_gameover(menuidx);
 	target_title_x = title_x_in_menu;
 	while (1) {
 		move_title();
 		update_inputs();
 		actions = inputs_kbd_pressed();
 		gotoxy(0, 1);
-		draw_menu_title("You lose", 10);
-		draw_menu_item("Retry!", menuidx == 0);
-		draw_menu_item("Quit", menuidx == 1);
-		end_menu();
+		skip_menu_title();
+		skip_menu_item("Retry!", menuidx == 0);
+		skip_menu_item("Quit", menuidx == 1);
 		update_menu_idx(actions, 1, &menuidx);
 		if (actions & Start) {
 			init_time(); // For some reason the menu select bugs out if I don't do this.
