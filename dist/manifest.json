@@ -25,6 +25,8 @@
 		"TITLE.BIN",
 		"TITLE.PAL.BIN",
 		"MENU-MUSIC.ZSM",
-		"GAME-MUSIC.ZSM"
+		"GAME-MUSIC.ZSM",
+		"ZSMKIT.BIN",
+		"SFX.BIN"
 	]
 }
