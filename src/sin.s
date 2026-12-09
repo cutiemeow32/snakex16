@@ -5,7 +5,19 @@ _sin:
     and #$80
     sta tmp+1
     txa
-    and #$7F 
+    and #$40
+    beq @is_first_or_third_quarter
+    txa
+    and #$3F
+    sta tmp
+    lda #$3F
+    sec
+    sbc tmp
+    bra @load
+@is_first_or_third_quarter:
+    txa
+    and #$3F
+@load:
     tay
 	lda sintable,y
     tax
@@ -22,7 +34,7 @@ _sin:
 	rts
 .segment "BSS"
 tmp:
-    .res 2
+    .res 3
 .segment "DATA"
 sintable:
 	.incbin "sintable.bin"
