@@ -340,7 +340,7 @@ test_$1: $$(PROGRAM_$2)
 	x16emu -joy1 -fsroot . -debug $$(shell $$(PYTHON) ./scripts/get_symbol_address.py $$<.lbl $$(BREAKPOINT)) -prg $$< -run
 endif
 box16_$1: $$(PROGRAM_$2)
-	box16 -hypercall_path . -sym $$(PROGRAM).lbl -run -prg $$<
+	box16 -hypercall_path . -sym $$(PROGRAM_$2).lbl -run -prg $$<
 endef
 $(eval $(call regional_variant,us,US,AMERICAN))
 $(eval $(call regional_variant,gb,GB,BRITISH))
