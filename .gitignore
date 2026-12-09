@@ -12,3 +12,4 @@ gen/*
 /*.ZSM
 *.LOC
 src/sintable.bin
+dist/AUTOBOOT.X16
