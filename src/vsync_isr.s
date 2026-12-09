@@ -53,9 +53,7 @@ vsync_isr:
 	lda $9F27
 	ora #1
 	sta $9F27
-	lda vsync_count
-	inc
-	sta vsync_count
+	inc vsync_count
 @end:
 _old_isr:
 	jmp $FFFF
