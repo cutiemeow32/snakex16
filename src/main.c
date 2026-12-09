@@ -483,9 +483,16 @@ bool move_snake(Direction dir) {
 	data->y += y;
 	cell = get_cell(data->x, data->y);
 	RAM_BANK = SNAKE_BANK;
-	if (cell == CellSnake || cell == CellBorder) {
+	if (cell == CellSnake) {
+		if (data->x != snake_tail->x && data->y != snake_tail->y) {
+			return false;
+		}
+	} else if (cell == CellBorder)
+	{
 		return false;
-	} else if (cell == CellPoison) {
+	}
+	else if (cell == CellPoison)
+	{
 		clear_cell(snake_tail->x, snake_tail->y);
 		RAM_BANK = SNAKE_BANK;
 		draw_cell(snake_tail->x, snake_tail->y, 0, 0, false, false);
@@ -495,7 +502,7 @@ bool move_snake(Direction dir) {
 		play_drink_poison();
 	}
 	RAM_BANK = SNAKE_BANK;
-	if (cell != CellApple) {
+	if (cell != CellApple && cell != CellSnake) {
 		clear_cell(snake_tail->x, snake_tail->y);
 		RAM_BANK = SNAKE_BANK;
 		draw_cell(snake_tail->x, snake_tail->y, 0, 0, false, false);
