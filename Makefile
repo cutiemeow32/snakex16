@@ -335,12 +335,14 @@ $$(PROGRAM_$2): $$(CONFIG) $$(OBJECTS_$2) $$(LIBS) copy_files $2.LOC
 ifeq ($$(BREAKPOINT),)
 test_$1: $$(PROGRAM_$2)
 	x16emu -joy1 -fsroot . -debug -prg $$< -run
+box16_$1: $$(PROGRAM_$2)
+	box16 -hypercall_path . -sym $$(PROGRAM_$2).lbl -run -prg $$<
 else
 test_$1: $$(PROGRAM_$2)
 	x16emu -joy1 -fsroot . -debug $$(shell $$(PYTHON) ./scripts/get_symbol_address.py $$<.lbl $$(BREAKPOINT)) -prg $$< -run
-endif
 box16_$1: $$(PROGRAM_$2)
-	box16 -hypercall_path . -sym $$(PROGRAM_$2).lbl -run -prg $$<
+	box16 -hypercall_path . -debug $$(shell $$(PYTHON) ./scripts/get_symbol_address.py $$<.lbl $$(BREAKPOINT)) -sym $$(PROGRAM_$2).lbl -run -prg $$<
+endif
 endef
 $(eval $(call regional_variant,us,US,AMERICAN))
 $(eval $(call regional_variant,gb,GB,BRITISH))
