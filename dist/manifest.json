@@ -3,10 +3,10 @@
 	"name": "Snake X16",
 	"author": "Catmeow72",
 	"app_version": "1.0.0",
-	"start_prg": "SNKX16US.PRG",
+	"start_prg": "SNAKEX16.PRG",
 	"license": "MIT",
 	"resources": [
-		"SNKX16US.PRG",
+		"SNAKEX16.PRG",
 		"SNKX16GB.PRG",
 		"SLIDER.BIN",
 		"SLIDERNUB.BIN",
