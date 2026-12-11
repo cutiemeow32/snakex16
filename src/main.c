@@ -1065,6 +1065,113 @@ options_end:
 	save_config();
 	exit_menu();
 }
+void draw_high_score_menu(bool include_current_score) {
+	static char buf[16];
+	size_t len;
+	if (include_current_score) {
+		len = snprintf(buf, 16, "%0lu", score);
+		gotoxy(18, 26);
+		printf("Score:");
+		gotoxy(20 - (len >> 1), 27);
+		printf("%s", buf);
+		len = snprintf(buf, 16, "%0lu", high_score.num);
+		gotoxy(18, 28);
+		printf("High:");
+	} else {
+		len = snprintf(buf, 16, "%0lu", high_score.num);
+		gotoxy(18, 27);
+		printf("High");
+		gotoxy(18, 28);
+		printf("Score:");
+	}
+	gotoxy(20 - (len >> 1), 29);
+	printf("%s", buf);
+}
+void begin_select_language_menu(size_t menuidx) {
+
+	draw_menu_title("Select Language", 28);
+	draw_menu_item(next_language_text, menuidx == 0);
+	draw_menu_item("Continue", menuidx == 1);
+	end_menu();
+}
+void startup_chime()
+{
+
+	size_t delay = 10;
+	if (!sfx_playing())
+		delay = 0;
+	while (sfx_playing())
+	{
+		update_time();
+		move_title();
+	}
+	for (; delay > 0;)
+	{
+		update_time();
+		move_title();
+		delay -= jiffies;
+		if (delay > 10)
+		{ // Undeflow
+			delay = 0;
+		}
+	}
+	play_eat_apple();
+}
+void select_language_menu()
+{
+	size_t menuidx = 0;
+	InputAction actions = 0;
+	enter_menu();
+	begin_select_language_menu(menuidx);
+	startup_chime();
+	target_title_x = title_x_in_menu;
+	while (1)
+	{
+		move_title();
+		update_inputs();
+		actions = inputs_kbd_pressed();
+		skip_menu_title();
+		skip_menu_item(next_language_text, menuidx == 0);
+		skip_menu_item("Continue", menuidx == 1);
+		update_menu_idx(actions, 2, &menuidx);
+		if (actions & Start)
+		{
+			init_time(); // For some reason the menu select bugs out if I don't do this.
+			play_menu_select();
+			while (true)
+			{
+				move_title();
+				update_inputs();
+				if (inputs_just_released() & Start)
+				{
+					break;
+				}
+				// Make sure the title moves the correct amount.
+				update_time();
+			}
+			break;
+		}
+		if (actions & A)
+		{
+			init_time(); // For some reason the menu select bugs out if I don't do this.
+			play_menu_select();
+			switch (menuidx)
+			{
+			case 0:
+				british = !british;
+				loadlang(british);
+				begin_select_language_menu(menuidx);
+				break;
+			default:
+				goto sel_lang_menu_end;
+			}
+		}
+		update_time();
+	}
+sel_lang_menu_end:
+	save_config();
+	exit_menu();
+}
 void begin_main_menu(size_t menuidx) {
 	draw_menu_title("Main Menu", 21);
 	draw_menu_item("Start", menuidx == 0);
@@ -1072,28 +1179,22 @@ void begin_main_menu(size_t menuidx) {
 	draw_menu_item("Credits and Version", menuidx == 2);
 	draw_menu_item("Quit", menuidx == 3);
 	end_menu();
+	draw_high_score_menu(false);
 }
 void main_menu() {
 	InputAction actions = 0;
 	size_t menuidx = 0;
-	size_t delay = 10;
-	enter_menu();
-	if (!sfx_playing()) delay = 0;
-	while (sfx_playing()) {
-		update_time();
-		move_title();
-	}
-	for (; delay > 0;) {
-		update_time();
-		move_title();
-		delay -= jiffies;
-		if (delay > 10) { // Undeflow
-			delay = 0;
-		}
-	}
-	play_eat_apple();
 	target_title_x = title_x_in_menu;
-	begin_main_menu(menuidx);
+	if (lang_set) {
+		enter_menu();
+		begin_main_menu(menuidx);
+		startup_chime();
+	} else
+	{
+		select_language_menu();
+		enter_menu();
+		begin_main_menu(menuidx);
+	}
 	while (1)
 	{
 		move_title();
@@ -1150,7 +1251,6 @@ void main_menu() {
 	exit_menu();
 }
 void begin_pausemenu(size_t menuidx) {
-
 	draw_menu_title("Paused", 21);
 	draw_menu_item("Continue", menuidx == 0);
 	draw_menu_item("Options", menuidx == 1);
@@ -1158,6 +1258,7 @@ void begin_pausemenu(size_t menuidx) {
 	draw_menu_item("Credits and Version", menuidx == 3);
 	draw_menu_item("Quit", menuidx == 4);
 	end_menu();
+	draw_high_score_menu(true);
 }
 void pausemenu()
 {

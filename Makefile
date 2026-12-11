@@ -13,7 +13,7 @@ TARGETS := cx16
 
 # Name of the final, single-file executable.
 # Default: name of the current dir with target name appended
-PROGRAM_US := SNKX16US
+PROGRAM_US := SNAKEX16
 PROGRAM_GB := SNKX16GB
 
 # Path(s) to additional libraries required for linking the program
@@ -351,8 +351,8 @@ all: $(PROGRAMS)
 $(PROGRAMS): genfiles
 $(ALL_OBJECTS): $(GENFILES) genfiles
 ifeq ($(REGION),)
-test: test_gb
-box16: box16_gb
+test: test_us
+box16: box16_us
 else
 test: test_$(REGION)
 box16: box16_$(REGION)

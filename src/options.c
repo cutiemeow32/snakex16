@@ -13,6 +13,7 @@ PaletteEntry _snake_colour;
 PaletteEntry *snake_color = &_snake_colour;
 uint8_t music_atten;
 uint8_t sfx_atten;
+bool lang_set = false;
 #ifdef BRITISH
 #define BRITISH_DEFAULT true
 #else
@@ -30,6 +31,7 @@ void init_config() {
 	init_snake_color();
 	music_atten = sfx_atten = 0xFF;
 	british = BRITISH_DEFAULT;
+	lang_set = false;
 }
 #define CONFIG_MAGIC "SNAKE"
 void load_config() {
@@ -50,6 +52,7 @@ void load_config() {
 	snake_color->b = cbm_k_chrin();
 	if (version > 0) {
 		british = cbm_k_chrin();
+		lang_set = true;
 	} else {
 		british = BRITISH_DEFAULT;
 	}
@@ -73,6 +76,7 @@ void save_config() {
 	cbm_k_chrout(british ? 1 : 0);
 	cbm_k_clrch();
 	cbm_close(2);
+	lang_set = true;
 }
 void update_snake_color() {
 	uint8_t snake_color16[2];

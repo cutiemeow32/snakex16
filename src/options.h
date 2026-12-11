@@ -13,6 +13,7 @@ extern PaletteEntry *snake_color;
 extern uint8_t music_atten;
 extern uint8_t sfx_atten;
 extern bool british;
+extern bool lang_set;
 #endif
 void init_snake_color();
 void init_config();
